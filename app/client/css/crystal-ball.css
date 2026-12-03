@@ -520,6 +520,130 @@ section.workbench .dropzone .remove {
     }
 }
 
+/* Kugel und schwebende Artworks */
+.crystal-selector .orb-stage {
+    position: relative;
+    width: min(100%, 440px);
+
+    /* Platz für Karten, die oben über die Kugel hinausragen. */
+    margin-top: 48px;
+}
+
+.crystal-selector .orb-stage > .orb {
+    width: 100%;
+}
+
+/* Liegt über der Kugel, blockiert aber ihre Bedienung nicht. */
+.crystal-selector .artwork-orbit {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    pointer-events: none;
+}
+
+.crystal-selector .floating-artwork {
+    position: absolute;
+    width: 86px;
+    padding: 0;
+
+    transform: translate(-50%, -50%);
+}
+
+.crystal-selector .floating-artwork:hover {
+    background: transparent;
+}
+
+/* Kleine Bilderrahmen */
+.crystal-selector .artwork-card {
+    margin: 0;
+    padding: 5px;
+
+    border: 1px solid var(--clr-orb-border);
+    border-radius: 12px;
+
+    background: var(--clr-surface);
+    box-shadow:
+            0 8px 24px var(--clr-orb-shadow),
+            0 0 18px var(--clr-item-glow);
+
+    animation: artwork-float 4.5s ease-in-out infinite;
+    animation-delay: var(--float-delay, 0s);
+}
+
+.crystal-selector .artwork-card img {
+    display: block;
+    width: 100%;
+    height: 78px;
+
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.crystal-selector .artwork-card figcaption {
+    padding: 6px 3px 3px;
+
+    color: var(--clr-fg-light);
+    font-family: var(--font-base);
+    font-size: 10px;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.crystal-selector .artwork-card.without-image {
+    display: grid;
+    place-items: center;
+    min-height: 78px;
+}
+
+.crystal-selector .artwork-message {
+    position: absolute;
+    top: -36px;
+    left: 0;
+    width: 100%;
+
+    color: var(--clr-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Sanftes Schweben an festen Positionen */
+@keyframes artwork-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(3deg);
+    }
+}
+
+@media (max-width: 480px) {
+    .crystal-selector .floating-artwork {
+        width: 64px;
+    }
+
+    .crystal-selector .artwork-card img {
+        height: 56px;
+    }
+
+    .crystal-selector .artwork-card figcaption {
+        font-size: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crystal-selector .artwork-card {
+        animation: none;
+    }
+}
+
 /* Bewegung bei entsprechender Systemeinstellung reduzieren */
 @media (prefers-reduced-motion: reduce) {
     .crystal-selector .mode-indicator {

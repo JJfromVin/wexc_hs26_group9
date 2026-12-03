@@ -1,12 +1,11 @@
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
-import {ARTIST} from "./appTypes.js";
+import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
 
     const projectBodyContent = () => {
-        // Bestehende Anwendung mit Formularen und Datenverbindungen behalten.
         const content = originalProjector.projectBodyContent();
         const [header, main] = content;
 
@@ -15,13 +14,19 @@ export const CrystalSiteProjector = siteController => {
         const [crystalSection] = dom(`
             <section class="crystal-selector" aria-label="Künstlerauswahl">
                 <div class="orb-area">
-                    <div class="orb">
-                        <ul class="item-ring"
-                            tabindex="0"
-                            aria-label="Künstler: mit Pfeiltasten blättern, mit Enter auswählen">
-                            <li class="placeholder">
-                                Künstler werden geladen …
-                            </li>
+                    <div class="orb-stage">
+                        <div class="orb">
+                            <ul class="item-ring"
+                                tabindex="0"
+                                aria-label="Künstler: mit Pfeiltasten blättern, mit Enter auswählen">
+                                <li class="placeholder">
+                                    Künstler werden geladen …
+                                </li>
+                            </ul>
+                        </div>
+                    
+                        <ul class="artwork-orbit"
+                            aria-label="Artworks des ausgewählten Künstlers">
                         </ul>
                     </div>
 
@@ -77,14 +82,105 @@ export const CrystalSiteProjector = siteController => {
         const artists = new Map();
         const selectedIds = new Set();
 
-        // Aktuell bearbeiteter Künstler.
         let selectedArtistId = null;
 
-        // Künstler in der Mitte der Kugel.
         let centeredArtistId = null;
 
         let selectionMode = "single";
         let loading = true;
+
+        const artworkOrbit = crystalSection.querySelector(".artwork-orbit");
+
+        let artworkRequestId = 0;
+
+        const showArtworks = async () => {
+            const requestId = ++artworkRequestId;
+
+            const artistIds = new Set(selectedIds);
+
+            artworkOrbit.replaceChildren();
+            artworkOrbit.removeAttribute("aria-busy");
+
+            if (artistIds.size === 0) return;
+
+            artworkOrbit.setAttribute("aria-busy", "true");
+
+            try {
+                const [relations, artworks] = await Promise.all([
+                    siteController.getRelationService(ARTIST_ARTWORK).getAll(),
+                    siteController.getEntityService(ARTWORK).getAll()
+                ]);
+
+                if (requestId !== artworkRequestId) return;
+
+                const artworkIds = new Set(
+                    relations
+                        .filter(relation => artistIds.has(relation.artistId))
+                        .map(relation => relation.artworkId)
+                );
+
+                const selectedArtworks = artworks.filter(
+                    artwork => artworkIds.has(artwork.id)
+                );
+
+                selectedArtworks.forEach((artwork, index) => {
+                    const angle =
+                        (-135 + (360 / selectedArtworks.length) * index)
+                        * Math.PI / 180;
+
+                    const item = document.createElement("li");
+                    item.className = "floating-artwork";
+
+                    item.style.left = `${50 + Math.cos(angle) * 47}%`;
+                    item.style.top = `${50 + Math.sin(angle) * 47}%`;
+                    item.style.setProperty("--float-delay", `${index * -0.8}s`);
+
+                    const card = document.createElement("figure");
+                    card.className = "artwork-card";
+                    card.title = artwork.displayedAs;
+
+                    const image = document.createElement("img");
+                    image.alt = "";
+                    image.decoding = "async";
+                    image.referrerPolicy = "no-referrer";
+
+                    image.onerror = () => {
+                        image.remove();
+                        card.classList.add("without-image");
+                    };
+
+                    const pictureUrl = artwork.pictureUrl?.trim();
+
+                    if (pictureUrl && pictureUrl !== "https://_") {
+                        image.src = pictureUrl;
+                        card.append(image);
+                    } else {
+                        card.classList.add("without-image");
+                    }
+
+                    const caption = document.createElement("figcaption");
+                    caption.textContent = artwork.displayedAs;
+
+                    card.append(caption);
+                    item.append(card);
+                    artworkOrbit.append(item);
+                });
+            } catch (error) {
+                if (requestId !== artworkRequestId) return;
+
+                console.error("Artworks konnten nicht geladen werden:", error);
+
+                const message = document.createElement("li");
+                message.className = "artwork-message";
+                message.textContent = "Artworks konnten nicht geladen werden.";
+
+                artworkOrbit.append(message);
+            } finally {
+                if (requestId === artworkRequestId) {
+                    artworkOrbit.removeAttribute("aria-busy");
+                }
+            }
+        };
 
         const selectArtist = artist => {
             siteController.setSelection({
@@ -94,7 +190,6 @@ export const CrystalSiteProjector = siteController => {
         };
 
         const renderArtists = () => {
-            // Tastaturfokus vor dem Neuaufbau merken.
             const activeElement = document.activeElement;
             const focusedButtonId = ring.contains(activeElement)
                 ? activeElement.dataset.artistId
@@ -130,8 +225,6 @@ export const CrystalSiteProjector = siteController => {
                 centeredArtistId = artistList[0].id;
             }
 
-            // Maximal fünf Künstler kreisförmig anzeigen.
-            // Jeder Künstler erscheint höchstens einmal.
             const visibleCount = Math.min(5, artistList.length);
             const middle = Math.floor(visibleCount / 2);
 
@@ -174,13 +267,11 @@ export const CrystalSiteProjector = siteController => {
 
                 button.onclick = () => {
                     if (artist.id !== centeredArtistId) {
-                        // Erster Klick: nur in die Mitte bewegen.
                         centeredArtistId = artist.id;
                         renderArtists();
                         return;
                     }
 
-                    // Klick auf den mittleren Künstler: auswählen.
                     selectArtist(artist);
                 };
 
@@ -188,7 +279,6 @@ export const CrystalSiteProjector = siteController => {
                 ring.append(item);
             });
 
-            // Auswahlkarte aufbauen.
             selectedIds.forEach(id => {
                 const artist = artists.get(id);
                 if (!artist) return;
@@ -212,10 +302,9 @@ export const CrystalSiteProjector = siteController => {
                     );
 
                     removeButton.onclick = () => {
-                        // Nur aus der Merkliste entfernen.
-                        // Der Datensatz bleibt erhalten.
                         selectedIds.delete(id);
                         renderArtists();
+                        showArtworks();
 
                         const nextButton =
                             selectedItems.querySelector("button");
@@ -234,7 +323,6 @@ export const CrystalSiteProjector = siteController => {
                 selectedItems.append(item);
             });
 
-            // Tastaturfokus nach dem Neuaufbau wiederherstellen.
             if (focusedButtonId !== undefined) {
                 const replacement = [...ring.querySelectorAll("button")]
                     .find(button =>
@@ -245,7 +333,6 @@ export const CrystalSiteProjector = siteController => {
             }
         };
 
-        // Durchblättern verändert weder Auswahlkarte noch Formular.
         const moveCenter = direction => {
             const artistList = [...artists.values()];
             if (artistList.length < 2) return;
@@ -263,13 +350,12 @@ export const CrystalSiteProjector = siteController => {
             renderArtists();
         };
 
-        // Mausrad und Trackpad.
         let accumulatedDelta = 0;
         let previousWheelTime = 0;
         let previousMoveTime = -Infinity;
 
         orb.addEventListener("wheel", event => {
-            // Browser-Zoom und horizontale Gesten nicht abfangen.
+
             if (
                 event.ctrlKey ||
                 Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
@@ -291,7 +377,6 @@ export const CrystalSiteProjector = siteController => {
 
             const delta = event.deltaY * unit;
 
-            // Nach Pause oder Richtungswechsel neu beginnen.
             if (
                 now - previousWheelTime > 200 ||
                 Math.sign(delta) !== Math.sign(accumulatedDelta)
@@ -302,7 +387,6 @@ export const CrystalSiteProjector = siteController => {
             previousWheelTime = now;
             accumulatedDelta += delta;
 
-            // Kleine Trackpad-Bewegungen sammeln und Tempo begrenzen.
             if (
                 Math.abs(accumulatedDelta) >= 40 &&
                 now - previousMoveTime >= 120
@@ -313,7 +397,6 @@ export const CrystalSiteProjector = siteController => {
             }
         }, {passive: false});
 
-        // Tastaturbedienung.
         ring.addEventListener("keydown", event => {
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
@@ -323,7 +406,6 @@ export const CrystalSiteProjector = siteController => {
                 return;
             }
 
-            // Bei fokussierter Liste den mittleren Künstler auswählen.
             if (
                 event.target === ring &&
                 (event.key === "Enter" || event.key === " ")
@@ -335,7 +417,6 @@ export const CrystalSiteProjector = siteController => {
             }
         });
 
-        // Zwischen Single und Multi umschalten.
         modeButtons.forEach(button => {
             button.onclick = () => {
                 selectionMode = button.dataset.mode;
@@ -348,8 +429,6 @@ export const CrystalSiteProjector = siteController => {
                 });
 
                 if (selectionMode === "single") {
-                    // Aktuell bearbeiteten Künstler behalten.
-                    // Falls keiner aktiv ist, ersten Merkliste-Eintrag nehmen.
                     const keepId = artists.has(selectedArtistId)
                         ? selectedArtistId
                         : [...selectedIds][0];
@@ -360,12 +439,10 @@ export const CrystalSiteProjector = siteController => {
                         selectArtist(artists.get(keepId));
                     }
                 }
-
                 renderArtists();
+                showArtworks();
             };
         });
-
-        // Sockel durch seitliches Ziehen umschalten.
         let dragStart = null;
         let suppressClickUntil = 0;
 
@@ -414,7 +491,6 @@ export const CrystalSiteProjector = siteController => {
 
             if (!wasDragging) return;
 
-            // Nach dem Ziehen keinen zusätzlichen Klick auslösen.
             suppressClickUntil = performance.now() + 250;
 
             if (event.type === "pointerup" && Math.abs(dx) >= 30) {
@@ -422,7 +498,6 @@ export const CrystalSiteProjector = siteController => {
                 const targetButton =
                     modeRing.querySelector(`[data-mode="${targetMode}"]`);
 
-                // Bestehende Moduslogik wiederverwenden.
                 if (targetButton.getAttribute("aria-pressed") !== "true") {
                     targetButton.click();
                 }
@@ -445,7 +520,6 @@ export const CrystalSiteProjector = siteController => {
             }
         }, {capture: true});
 
-        // Auswahl aus Kugel oder bestehender Anwendung übernehmen.
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
                 artists.set(entity.id, entity);
@@ -467,9 +541,9 @@ export const CrystalSiteProjector = siteController => {
             }
 
             renderArtists();
+            showArtworks();
         });
 
-        // Neue und bearbeitete Künstler aktualisieren.
         const updateArtist = ({entityName, entity}) => {
             if (entityName !== ARTIST) return;
 
@@ -480,7 +554,6 @@ export const CrystalSiteProjector = siteController => {
         siteController.onEntityAdded(updateArtist);
         siteController.onEntityChanged(updateArtist);
 
-        // Gelöschte Künstler aus Kugel und Auswahl entfernen.
         siteController.onEntityRemoved(({entityName, entity}) => {
             if (entityName !== ARTIST) return;
 
@@ -494,11 +567,10 @@ export const CrystalSiteProjector = siteController => {
             if (centeredArtistId === entity.id) {
                 centeredArtistId = null;
             }
-
             renderArtists();
+            showArtworks();
         });
 
-        // Vorhandene Künstler laden.
         siteController.getEntityService(ARTIST).getAll()
             .then(entities => {
                 entities.forEach(entity => {
