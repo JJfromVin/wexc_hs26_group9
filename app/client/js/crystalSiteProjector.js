@@ -25,25 +25,29 @@ export const CrystalSiteProjector = siteController => {
                         </ul>
                     </div>
 
-                    <div class="stand" aria-hidden="true">
-                        <div class="stand-neck"></div>
-                        <div class="stand-foot"></div>
-                    </div>
+                    <div class="stand">
+                        <div class="stand-neck" aria-hidden="true"></div>
 
-                    <div class="selection-mode"
-                         role="group"
-                         aria-label="Auswahlmodus">
-                        <button type="button"
-                                data-mode="single"
-                                aria-pressed="true">
-                            Single
-                        </button>
+                        <div class="selection-mode"
+                             role="group"
+                             aria-label="Auswahlmodus"
+                             title="Zum Umschalten seitlich ziehen oder anklicken">
 
-                        <button type="button"
-                                data-mode="multi"
-                                aria-pressed="false">
-                            Multi
-                        </button>
+                            <span class="mode-indicator"
+                                  aria-hidden="true"></span>
+
+                            <button type="button"
+                                    data-mode="single"
+                                    aria-pressed="true">
+                                Single
+                            </button>
+
+                            <button type="button"
+                                    data-mode="multi"
+                                    aria-pressed="false">
+                                Multi
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -67,7 +71,8 @@ export const CrystalSiteProjector = siteController => {
         const orb = crystalSection.querySelector(".orb");
         const ring = crystalSection.querySelector(".item-ring");
         const selectedItems = crystalSection.querySelector(".selected-items");
-        const modeButtons = crystalSection.querySelectorAll("[data-mode]");
+        const modeRing = crystalSection.querySelector(".selection-mode");
+        const modeButtons = modeRing.querySelectorAll("[data-mode]");
 
         const artists = new Map();
         const selectedIds = new Set();
@@ -76,7 +81,6 @@ export const CrystalSiteProjector = siteController => {
         let selectedArtistId = null;
 
         // Künstler in der Mitte der Kugel.
-        // Durchblättern verändert die Auswahl nicht.
         let centeredArtistId = null;
 
         let selectionMode = "single";
@@ -126,7 +130,7 @@ export const CrystalSiteProjector = siteController => {
                 centeredArtistId = artistList[0].id;
             }
 
-            // Maximal fünf Künstler kreisförmig anordnen.
+            // Maximal fünf Künstler kreisförmig anzeigen.
             // Jeder Künstler erscheint höchstens einmal.
             const visibleCount = Math.min(5, artistList.length);
             const middle = Math.floor(visibleCount / 2);
@@ -170,11 +174,13 @@ export const CrystalSiteProjector = siteController => {
 
                 button.onclick = () => {
                     if (artist.id !== centeredArtistId) {
+                        // Erster Klick: nur in die Mitte bewegen.
                         centeredArtistId = artist.id;
                         renderArtists();
                         return;
                     }
 
+                    // Klick auf den mittleren Künstler: auswählen.
                     selectArtist(artist);
                 };
 
@@ -215,7 +221,7 @@ export const CrystalSiteProjector = siteController => {
                             selectedItems.querySelector("button");
 
                         const multiButton =
-                            crystalSection.querySelector('[data-mode="multi"]');
+                            modeRing.querySelector('[data-mode="multi"]');
 
                         (nextButton ?? multiButton).focus({
                             preventScroll: true
@@ -239,7 +245,7 @@ export const CrystalSiteProjector = siteController => {
             }
         };
 
-        // Durch die Künstler blättern, ohne sie auszuwählen.
+        // Durchblättern verändert weder Auswahlkarte noch Formular.
         const moveCenter = direction => {
             const artistList = [...artists.values()];
             if (artistList.length < 2) return;
@@ -277,7 +283,6 @@ export const CrystalSiteProjector = siteController => {
 
             const now = performance.now();
 
-            // Mausrad-Einheiten auf Pixel annähern.
             const unit = event.deltaMode === 1
                 ? 16
                 : event.deltaMode === 2
@@ -286,7 +291,7 @@ export const CrystalSiteProjector = siteController => {
 
             const delta = event.deltaY * unit;
 
-            // Nach einer Pause oder einem Richtungswechsel neu beginnen.
+            // Nach Pause oder Richtungswechsel neu beginnen.
             if (
                 now - previousWheelTime > 200 ||
                 Math.sign(delta) !== Math.sign(accumulatedDelta)
@@ -297,8 +302,7 @@ export const CrystalSiteProjector = siteController => {
             previousWheelTime = now;
             accumulatedDelta += delta;
 
-            // Kleine Trackpad-Bewegungen sammeln.
-            // Schnelle Ereignisse nicht zu vielen Wechseln werden lassen.
+            // Kleine Trackpad-Bewegungen sammeln und Tempo begrenzen.
             if (
                 Math.abs(accumulatedDelta) >= 40 &&
                 now - previousMoveTime >= 120
@@ -319,8 +323,7 @@ export const CrystalSiteProjector = siteController => {
                 return;
             }
 
-            // Wenn die Liste selbst fokussiert ist:
-            // den mittleren Künstler mit Enter oder Leertaste auswählen.
+            // Bei fokussierter Liste den mittleren Künstler auswählen.
             if (
                 event.target === ring &&
                 (event.key === "Enter" || event.key === " ")
@@ -362,7 +365,87 @@ export const CrystalSiteProjector = siteController => {
             };
         });
 
-        // Auswahl aus Kugel, ursprünglicher Liste oder Beziehungen übernehmen.
+        // Sockel durch seitliches Ziehen umschalten.
+        let dragStart = null;
+        let suppressClickUntil = 0;
+
+        modeRing.addEventListener("pointerdown", event => {
+            if (!event.isPrimary || event.button !== 0) return;
+
+            dragStart = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY
+            };
+        });
+
+        modeRing.addEventListener("pointermove", event => {
+            if (!dragStart || event.pointerId !== dragStart.pointerId) {
+                return;
+            }
+
+            const dx = event.clientX - dragStart.x;
+            const dy = event.clientY - dragStart.y;
+
+            if (
+                !modeRing.classList.contains("is-dragging") &&
+                Math.abs(dx) > 8 &&
+                Math.abs(dx) > Math.abs(dy)
+            ) {
+                modeRing.classList.add("is-dragging");
+                modeRing.setPointerCapture(event.pointerId);
+            }
+        });
+
+        const finishDrag = event => {
+            if (!dragStart || event.pointerId !== dragStart.pointerId) {
+                return;
+            }
+
+            const dx = event.clientX - dragStart.x;
+            const wasDragging = modeRing.classList.contains("is-dragging");
+
+            dragStart = null;
+            modeRing.classList.remove("is-dragging");
+
+            if (modeRing.hasPointerCapture(event.pointerId)) {
+                modeRing.releasePointerCapture(event.pointerId);
+            }
+
+            if (!wasDragging) return;
+
+            // Nach dem Ziehen keinen zusätzlichen Klick auslösen.
+            suppressClickUntil = performance.now() + 250;
+
+            if (event.type === "pointerup" && Math.abs(dx) >= 30) {
+                const targetMode = dx > 0 ? "multi" : "single";
+                const targetButton =
+                    modeRing.querySelector(`[data-mode="${targetMode}"]`);
+
+                // Bestehende Moduslogik wiederverwenden.
+                if (targetButton.getAttribute("aria-pressed") !== "true") {
+                    targetButton.click();
+                }
+            }
+        };
+
+        modeRing.addEventListener("pointerup", finishDrag);
+        modeRing.addEventListener("pointercancel", finishDrag);
+
+        modeRing.addEventListener("pointerleave", () => {
+            if (!modeRing.classList.contains("is-dragging")) {
+                dragStart = null;
+            }
+        });
+
+        modeRing.addEventListener("click", event => {
+            if (event.isTrusted && performance.now() < suppressClickUntil) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, {capture: true});
+
+        // Auswahl aus Kugel oder bestehender Anwendung übernehmen.
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
                 artists.set(entity.id, entity);

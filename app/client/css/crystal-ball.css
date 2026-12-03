@@ -39,6 +39,7 @@
     --clr-stand-border: #6c5e8a;
     --clr-stand-foot: #3d3458;
 
+    /* Schriften */
     --font-base: 'Inter', Arial, sans-serif;
     --font-heading: 'Fraunces', Georgia, serif;
 }
@@ -144,8 +145,8 @@ section.workbench .dropzone .remove {
     pointer-events: none;
 }
 
-/* Fünf sichtbare Künstlerpositionen.
-   Mausrad und Trackpad werden im JavaScript verarbeitet. */
+/* Künstlerpositionen in der Kugel.
+   Das Durchblättern wird im JavaScript gesteuert. */
 .crystal-selector .item-ring {
     display: flex;
     flex-direction: column;
@@ -249,23 +250,21 @@ section.workbench .dropzone .remove {
     font-size: 12px;
 }
 
-/* Gold kennzeichnet die tatsächliche Auswahl,
-   unabhängig von der Position in der Kugel. */
+/* Gold markiert tatsächlich ausgewählte Künstler. */
 .crystal-selector .data-item button[aria-pressed="true"] {
     color: var(--clr-selected);
 }
 
-/* Sockel */
+/* Breiter Sockel */
 .crystal-selector .stand {
     position: relative;
-    width: 165px;
-    height: 40px;
+    width: min(280px, 90%);
     margin-top: -7px;
 }
 
 .crystal-selector .stand-neck {
-    width: 115px;
-    height: 30px;
+    width: 72%;
+    height: 32px;
     margin: 0 auto;
 
     background: linear-gradient(
@@ -275,51 +274,108 @@ section.workbench .dropzone .remove {
             var(--clr-stand-edge)
     );
 
-    clip-path: polygon(20% 0, 80% 0, 100% 100%, 0 100%);
+    clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
 }
 
-.crystal-selector .stand-foot {
-    height: 10px;
-    border: 1px solid var(--clr-stand-border);
-    border-radius: 5px;
-    background: var(--clr-stand-foot);
-}
-
-/* Single-/Multi-Schalter unter der Kugel */
+/* Single-/Multi-Ring direkt im Sockel */
 .crystal-selector .selection-mode {
-    display: flex;
-    gap: 24px;
-    margin-top: 20px;
+    position: relative;
+    isolation: isolate;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+
+    height: 52px;
+    margin: 0;
+    padding: 5px;
+
+    border: 1px solid var(--clr-stand-border);
+    border-radius: 12px;
+
+    background: linear-gradient(
+            180deg,
+            var(--clr-stand-center),
+            var(--clr-stand-foot)
+    );
+
+    box-shadow:
+            inset 0 1px 0 var(--clr-orb-reflection),
+            0 6px 16px var(--clr-orb-shadow);
+
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
 }
 
-.crystal-selector .selection-mode button {
-    padding: 6px 0;
+.crystal-selector .selection-mode.is-dragging {
+    cursor: grabbing;
+}
 
-    border: 0;
-    border-bottom: 1px solid transparent;
-    border-radius: 0;
+/* Bewegliche Hervorhebung */
+.crystal-selector .mode-indicator {
+    position: absolute;
+    z-index: 0;
+
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 2);
+
+    border: 1px solid var(--clr-orb-border);
+    border-radius: 8px;
+
+    background: var(--clr-surface);
+    box-shadow: 0 0 14px var(--clr-item-glow);
+
+    transform: translateX(0);
+    transition: transform 220ms ease;
+
+    pointer-events: none;
+}
+
+.crystal-selector .selection-mode:has(
+    [data-mode="multi"][aria-pressed="true"]
+) .mode-indicator {
+    transform: translateX(100%);
+}
+
+/* Beschriftungen im Sockel */
+.crystal-selector .selection-mode button {
+    position: relative;
+    z-index: 1;
+
+    min-width: 0;
+    padding: 0;
+
+    border: none;
+    border-radius: 8px;
 
     background: transparent;
     box-shadow: none;
     color: var(--clr-muted);
 
+    font-family: var(--font-base);
     font-size: 12px;
+    font-weight: 500;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    cursor: pointer;
+
+    cursor: inherit;
+    touch-action: pan-y;
 }
 
 .crystal-selector .selection-mode button[aria-pressed="true"] {
-    border-bottom-color: var(--clr-accent);
     color: var(--clr-fg-light);
+    font-weight: 600;
 }
 
 .crystal-selector .selection-mode button:focus-visible {
     outline: 2px solid var(--clr-accent);
-    outline-offset: 4px;
+    outline-offset: 1px;
 }
 
-/* Auswahlkarte rechts neben der Kugel */
+/* Auswahlkarte */
 .crystal-selector .selection {
     min-width: 0;
     padding: 32px;
@@ -430,7 +486,7 @@ section.workbench .dropzone .remove {
     }
 }
 
-/* Kompaktere Einträge auf schmalen Bildschirmen */
+/* Schmale Bildschirme */
 @media (max-width: 480px) {
     .crystal-selector {
         padding: 32px 12px;
@@ -461,5 +517,12 @@ section.workbench .dropzone .remove {
 
     .crystal-selector .selection {
         padding: 24px;
+    }
+}
+
+/* Bewegung bei entsprechender Systemeinstellung reduzieren */
+@media (prefers-reduced-motion: reduce) {
+    .crystal-selector .mode-indicator {
+        transition: none;
     }
 }
