@@ -168,7 +168,15 @@ export const CrystalSiteProjector = siteController => {
                     String(selectedIds.has(artist.id))
                 );
 
-                button.onclick = () => selectArtist(artist);
+                button.onclick = () => {
+                    if (artist.id !== centeredArtistId) {
+                        centeredArtistId = artist.id;
+                        renderArtists();
+                        return;
+                    }
+
+                    selectArtist(artist);
+                };
 
                 item.append(button);
                 ring.append(item);
