@@ -39,6 +39,11 @@
     --clr-stand-border: #6c5e8a;
     --clr-stand-foot: #3d3458;
 
+    /* Layout */
+    --page-width: 1280px;
+    --sidebar-width: 260px;
+    --layout-gap: 24px;
+
     /* Schriften */
     --font-base: 'Inter', Arial, sans-serif;
     --font-heading: 'Fraunces', Georgia, serif;
@@ -49,6 +54,7 @@ body {
     background: var(--clr-bg-dark);
     color: var(--clr-fg-light);
     color-scheme: dark;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 h1,
@@ -56,26 +62,37 @@ h2 {
     font-family: var(--font-heading);
 }
 
-main .boxes details {
-    background: var(--clr-surface);
-}
-
-main .boxes details summary,
 button,
 input[type="submit"] {
     color: var(--clr-fg-light);
 }
 
-.noSelection,
 summary::marker {
     color: var(--clr-accent);
 }
 
-section.workbench .dropzone .remove {
-    background: var(--clr-bg-dark);
+/* Seitenlayout: feste Navigation, flexibel schrumpfender Editor */
+main,
+main * {
+    box-sizing: border-box;
 }
 
-/* Grundlayout */
+main {
+    width: min(var(--page-width), calc(100% - 32px));
+    min-width: 0;
+    margin: 0 auto 40px;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: var(--layout-gap);
+}
+
+main > * {
+    min-width: 0;
+}
+
+/* Kristallkugel und Auswahlkarte */
 .crystal-selector,
 .crystal-selector * {
     box-sizing: border-box;
@@ -478,48 +495,6 @@ section.workbench .dropzone .remove {
     outline-offset: 2px;
 }
 
-/* Kleinere Bildschirme */
-@media (max-width: 900px) {
-    .crystal-selector {
-        grid-template-columns: minmax(0, 440px);
-        gap: 32px;
-    }
-}
-
-/* Schmale Bildschirme */
-@media (max-width: 480px) {
-    .crystal-selector {
-        padding: 32px 12px;
-    }
-
-    .crystal-selector .item-ring {
-        width: 78%;
-        gap: 8px;
-    }
-
-    .crystal-selector .data-item.focused button {
-        min-height: 44px;
-        padding: 7px 10px;
-        font-size: 16px;
-    }
-
-    .crystal-selector .data-item.adjacent button {
-        min-height: 32px;
-        padding: 5px 8px;
-        font-size: 13px;
-    }
-
-    .crystal-selector .data-item.distant button {
-        min-height: 26px;
-        padding: 3px 6px;
-        font-size: 11px;
-    }
-
-    .crystal-selector .selection {
-        padding: 24px;
-    }
-}
-
 /* Kugel und schwebende Artworks */
 .crystal-selector .orb-stage {
     position: relative;
@@ -624,7 +599,357 @@ section.workbench .dropzone .remove {
     }
 }
 
+/* Verwaltungsbereich passend zum Crystal-Ball-Design */
+
+/* Linke Navigation */
+main > .boxes {
+    width: 100%;
+    min-width: 0;
+    align-self: start;
+    padding: 16px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 20px;
+
+    background: var(--clr-surface);
+}
+
+main > .boxes details {
+    margin-top: 10px;
+    padding: 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 14px;
+
+    background: var(--clr-bg-dark);
+    box-shadow: none;
+}
+
+main > .boxes details:first-child {
+    margin-top: 0;
+}
+
+main > .boxes details > summary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--clr-fg-light);
+    cursor: pointer;
+}
+
+main > .boxes ul {
+    margin-top: 10px;
+}
+
+main > .boxes li {
+    padding: 8px 12px;
+    border-radius: 10px;
+
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+main > .boxes li:hover {
+    background: var(--clr-bg-half);
+}
+
+main > .boxes li.selected {
+    background: var(--clr-bg-half);
+    color: var(--clr-accent);
+}
+
+/* Formularbereich */
+main > section.workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    grid-template-rows: auto auto auto;
+    gap: 20px;
+    margin: 0;
+    align-self: start;
+    min-width: 0;
+    padding: 24px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 20px;
+
+    background: linear-gradient(
+            135deg,
+            var(--clr-surface-highlight),
+            var(--clr-surface)
+    );
+}
+
+main > section.workbench h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--clr-fg-light);
+}
+
+main > section.workbench .actions {
+    grid-column: 1 / -1;
+    margin: 0;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+main > section.workbench form {
+    grid-column: 1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 14px 16px;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+}
+
+main > section.workbench form > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Eingabefelder */
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 10px;
+
+    background: var(--clr-bg-dark);
+    color: var(--clr-fg-light);
+
+    font-family: var(--font-base);
+    font-size: 14px;
+}
+
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]):hover {
+    border-color: var(--clr-stand-border);
+}
+
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]):focus-visible {
+    border-color: var(--clr-accent);
+    outline: 2px solid var(--clr-item-glow);
+    outline-offset: 2px;
+}
+
+section.workbench input:not([type="hidden"]):user-invalid {
+    border-color: var(--clr-attention);
+}
+
+/* Buttons */
+section.workbench button,
+section.workbench input[type="submit"] {
+    padding: 10px 18px;
+
+    border: 1px solid var(--clr-stand-border);
+    border-radius: 12px;
+
+    background: var(--clr-bg-half);
+    color: var(--clr-fg-light);
+    box-shadow: none;
+
+    font-family: var(--font-base);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+section.workbench button:hover,
+section.workbench input[type="submit"]:hover {
+    border-color: var(--clr-accent);
+    background: var(--clr-surface-highlight);
+}
+
+section.workbench button:focus-visible,
+section.workbench input[type="submit"]:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 3px;
+}
+
+/* Speichern hervorheben */
+section.workbench button[type="submit"],
+section.workbench input[type="submit"] {
+    border-color: var(--clr-accent);
+    background: var(--clr-accent);
+    color: var(--clr-bg-dark);
+    font-weight: 600;
+}
+
+section.workbench button[type="submit"]:hover,
+section.workbench input[type="submit"]:hover {
+    background: var(--clr-fg-light);
+}
+
+/* Löschen zurückhaltend kennzeichnen */
+section.workbench #workbenchDelete {
+    color: var(--clr-attention);
+}
+
+section.workbench #workbenchDelete:hover {
+    border-color: var(--clr-attention);
+}
+
+/* Beziehungen und Drag-and-drop-Bereiche */
+section.workbench .dropzone {
+    min-width: 0;
+    padding: 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 14px;
+
+    background: var(--clr-bg-dark);
+}
+
+section.workbench .dropzone.one {
+    background: var(--clr-bg-dark);
+}
+
+section.workbench .dropzone li {
+    padding: 7px 10px;
+    border-radius: 8px;
+
+    overflow-wrap: anywhere;
+    cursor: grab;
+}
+
+section.workbench .dropzone li:hover {
+    background: var(--clr-bg-half);
+}
+
+section.workbench .dropzone .remove {
+    margin-top: 8px;
+    padding: 8px 12px;
+
+    border: 1px dashed var(--clr-stand-border);
+    border-radius: 10px;
+
+    background: var(--clr-surface);
+    color: var(--clr-muted);
+
+    box-shadow: none;
+    filter: none;
+    opacity: 1;
+}
+
+section.workbench .dropzone .remove:hover {
+    border-color: var(--clr-attention);
+    color: var(--clr-attention);
+}
+
+/* Bildvorschau */
+section.workbench .preview {
+    /* Keep the image inside the editor instead of anchoring it outside. */
+    position: static;
+    position-anchor: auto;
+    inset: auto;
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    padding: 8px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 16px;
+
+    background: var(--clr-bg-dark);
+    box-shadow: 0 8px 24px var(--clr-orb-shadow);
+}
+
+section.workbench .preview img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+    border-radius: 10px;
+}
+
+/* Texte ohne aktive Auswahl */
+section.workbench .noSelection {
+    padding: 40px 16px;
+    color: var(--clr-muted);
+}
+
+section.workbench .readonly {
+    color: var(--clr-muted);
+    opacity: 1;
+}
+
+/* Responsive Anpassungen */
+@media (max-width: 1100px) {
+    main > section.workbench {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    section.workbench .preview {
+        grid-column: 1;
+        grid-row: 4;
+        width: min(180px, 100%);
+    }
+}
+
+@media (max-width: 900px) {
+    .crystal-selector {
+        grid-template-columns: minmax(0, 440px);
+        gap: 32px;
+    }
+}
+
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    main > section.workbench {
+        padding: 16px;
+    }
+
+    main > section.workbench form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+}
+
 @media (max-width: 480px) {
+    .crystal-selector {
+        padding: 32px 12px;
+    }
+
+    .crystal-selector .item-ring {
+        width: 78%;
+        gap: 8px;
+    }
+
+    .crystal-selector .data-item.focused button {
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 16px;
+    }
+
+    .crystal-selector .data-item.adjacent button {
+        min-height: 32px;
+        padding: 5px 8px;
+        font-size: 13px;
+    }
+
+    .crystal-selector .data-item.distant button {
+        min-height: 26px;
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+
+    .crystal-selector .selection {
+        padding: 24px;
+    }
+
     .crystal-selector .floating-artwork {
         width: 64px;
     }
@@ -642,11 +967,9 @@ section.workbench .dropzone .remove {
     .crystal-selector .artwork-card {
         animation: none;
     }
-}
 
-/* Bewegung bei entsprechender Systemeinstellung reduzieren */
-@media (prefers-reduced-motion: reduce) {
     .crystal-selector .mode-indicator {
         transition: none;
     }
 }
+
