@@ -1,8 +1,8 @@
-import {ConnectorProjector} from "../../../framework/client/js/projector/connectorProjector.js";
 import {defaultProjectors}  from "../../../framework/client/js/projector/defaultProjectors.js";
 import {dom}                from "../../../framework/client/js/util/dom.js";
 import {ONE_TO_MANY}        from "../../../framework/client/js/types.js";
-import {AVATAR_URL}             from "./Constants.js";
+import {AVATAR_URL}         from "./Constants.js";
+import {registerSwipeShuffle, registerDwellSelect} from "./selectGestures.js";
 
 export { appProjectors }
 
@@ -10,9 +10,6 @@ const connectorProjector = (workbenchController) => {
 
     const SpecialProjector = (workbenchController) => {
         const projectConnection = (rel_meta, entityName, entity) => {
-            // if (rel_meta.relationId !== ARTIST_ARTWORK ) {
-                return ConnectorProjector(workbenchController).projectConnection(rel_meta, entityName, entity);
-            // }
             const isOneToMany = rel_meta.cardinality === ONE_TO_MANY;
             const isOneSide = entityName === rel_meta.oneTable;
 
@@ -51,6 +48,10 @@ const connectorProjector = (workbenchController) => {
             const submitButton = divEl.querySelector("button.submit");
             const dialogSelEl  = divEl.querySelector("dialog select");
             const ulEl         = divEl.querySelector("ul");
+
+            // gestures: quick horizontal swipe shuffles, dwell (0.5s) or Space/Enter selects
+            registerSwipeShuffle(dialogSelEl);
+            registerDwellSelect(dialogSelEl);
 
             // --- data binding ---
 

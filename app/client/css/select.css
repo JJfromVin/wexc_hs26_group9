@@ -8,6 +8,30 @@ select {
   background: transparent;
   padding: 10px;
   transition: 0.4s;
+  touch-action: pan-y; /* horizontal swipes reach us as pointer events (shuffle) */
+}
+
+/* dwell select: progress bar fills up during the 0.5s dwell time */
+option.dwelling {
+  background-image: linear-gradient(var(--clr-accent), var(--clr-accent));
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  animation: dwell-progress .5s linear forwards;
+}
+
+@keyframes dwell-progress {
+  from { background-size: 0% 4px; }
+  to   { background-size: 100% 4px; }
+}
+
+/* swipe shuffle: short visual cue */
+select.shuffled option {
+  animation: shuffle-in .3s ease-out;
+}
+
+@keyframes shuffle-in {
+  from { opacity: 0; transform: translateX(-1em); }
+  to   { opacity: 1; transform: none; }
 }
 
 option {
