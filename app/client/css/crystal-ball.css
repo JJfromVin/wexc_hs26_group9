@@ -1081,3 +1081,27 @@ body > header .login {
     grid-column: 3;
     justify-self: end;
 }
+
+/* Wischen über die Kugel mischt die Namen */
+.crystal-selector .orb {
+    touch-action: pan-y;
+    user-select: none;
+}
+
+/* Kugelbereich nicht markierbar/ziehbar (Kopieren geht in der Liste rechts) */
+.crystal-selector .orb-area {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.crystal-selector .orb-area img {
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: none;
+}
+
+.crystal-selector .selected-items {
+    user-select: text;
+    -webkit-user-select: text;
+}

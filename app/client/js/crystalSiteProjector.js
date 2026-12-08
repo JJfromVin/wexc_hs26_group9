@@ -568,6 +568,90 @@ export const CrystalSiteProjector = siteController => {
             }
         }, {capture: true});
 
+        // Swipe left/right over the ball: "mix" = reshuffle all names.
+        const mixArtists = () => {
+            if (artists.size < 2) return;
+
+            const entries = [...artists.entries()];
+
+            for (let i = entries.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [entries[i], entries[j]] = [entries[j], entries[i]];
+            }
+
+            artists.clear();
+            entries.forEach(([id, artist]) => artists.set(id, artist));
+
+            ring.dataset.dir = "";
+            renderArtists();
+        };
+
+        let orbSwipe = null;
+        let suppressOrbClickUntil = 0;
+
+        orb.addEventListener("pointerdown", event => {
+            if (!event.isPrimary || event.button !== 0) return;
+
+            orbSwipe = {
+                pointerId: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                active: false
+            };
+        });
+
+        orb.addEventListener("pointermove", event => {
+            if (!orbSwipe || event.pointerId !== orbSwipe.pointerId) return;
+
+            const dx = event.clientX - orbSwipe.x;
+            const dy = event.clientY - orbSwipe.y;
+
+            if (
+                !orbSwipe.active &&
+                Math.abs(dx) > 12 &&
+                Math.abs(dx) > Math.abs(dy)
+            ) {
+                orbSwipe.active = true;
+                cancelHold();
+                orb.setPointerCapture(event.pointerId);
+            }
+        });
+
+        const finishOrbSwipe = event => {
+            if (!orbSwipe || event.pointerId !== orbSwipe.pointerId) return;
+
+            const {active, x} = orbSwipe;
+            const dx = event.clientX - x;
+
+            orbSwipe = null;
+
+            if (orb.hasPointerCapture(event.pointerId)) {
+                orb.releasePointerCapture(event.pointerId);
+            }
+
+            if (!active) return;
+
+            suppressOrbClickUntil = performance.now() + 250;
+
+            if (event.type === "pointerup" && Math.abs(dx) >= 60) {
+                mixArtists();
+            }
+        };
+
+        orb.addEventListener("pointerup", finishOrbSwipe);
+        orb.addEventListener("pointercancel", finishOrbSwipe);
+
+        orb.addEventListener("click", event => {
+            if (event.isTrusted && performance.now() < suppressOrbClickUntil) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, {capture: true});
+
+        // no native image/text dragging inside the ball area
+        crystalSection.querySelector(".orb-area")
+            .addEventListener("dragstart", event => event.preventDefault());
+
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
                 artists.set(entity.id, entity);
