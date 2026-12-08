@@ -1,6 +1,7 @@
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
+import {createRevUp} from "./crystalRevUp.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -293,6 +294,7 @@ export const CrystalSiteProjector = siteController => {
 
                 button.onpointerdown = event => {
                     if (!event.isPrimary || event.button !== 0) return;
+                    if (rev.isBusy()) return;
 
                     cancelHold();
                     holdFired = false;
@@ -414,6 +416,7 @@ export const CrystalSiteProjector = siteController => {
             }
 
             event.preventDefault();
+            if (rev.isBusy()) return;
 
             const now = performance.now();
 
@@ -446,8 +449,11 @@ export const CrystalSiteProjector = siteController => {
         }, {passive: false});
 
         ring.addEventListener("keydown", event => {
+            if (rev.handleKey(event)) return;
+
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
+                if (rev.isBusy()) return;
                 ring.focus({preventScroll: true});
 
                 moveCenter(event.key === "ArrowDown" ? 1 : -1);
@@ -459,6 +465,7 @@ export const CrystalSiteProjector = siteController => {
                 (event.key === "Enter" || event.key === " ")
             ) {
                 event.preventDefault();
+                if (rev.isBusy()) return;
 
                 const artist = artists.get(centeredArtistId);
                 if (artist) toggleArtist(artist);
@@ -568,85 +575,23 @@ export const CrystalSiteProjector = siteController => {
             }
         }, {capture: true});
 
-        // Swipe left/right over the ball: "mix" = reshuffle all names.
-        const mixArtists = () => {
-            if (artists.size < 2) return;
-
-            const entries = [...artists.entries()];
-
-            for (let i = entries.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [entries[i], entries[j]] = [entries[j], entries[i]];
-            }
-
-            artists.clear();
-            entries.forEach(([id, artist]) => artists.set(id, artist));
-
-            ring.dataset.dir = "";
-            renderArtists();
-        };
-
-        let orbSwipe = null;
-        let suppressOrbClickUntil = 0;
-
-        orb.addEventListener("pointerdown", event => {
-            if (!event.isPrimary || event.button !== 0) return;
-
-            orbSwipe = {
-                pointerId: event.pointerId,
-                x: event.clientX,
-                y: event.clientY,
-                active: false
-            };
+        // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
+        // random artist that is not selected and not the current one.
+        const rev = createRevUp({
+            host: orb,
+            ring,
+            selector: crystalSection,
+            getList: () => [...artists.values()],
+            getAnchorId: () => centeredArtistId,
+            isExcluded: id => selectedIds.has(id),
+            getArtist: id => artists.get(id),
+            onLanded: artist => {
+                centeredArtistId = artist.id;
+                ring.dataset.dir = "";
+                renderArtists();
+            },
+            onDragStart: cancelHold
         });
-
-        orb.addEventListener("pointermove", event => {
-            if (!orbSwipe || event.pointerId !== orbSwipe.pointerId) return;
-
-            const dx = event.clientX - orbSwipe.x;
-            const dy = event.clientY - orbSwipe.y;
-
-            if (
-                !orbSwipe.active &&
-                Math.abs(dx) > 12 &&
-                Math.abs(dx) > Math.abs(dy)
-            ) {
-                orbSwipe.active = true;
-                cancelHold();
-                orb.setPointerCapture(event.pointerId);
-            }
-        });
-
-        const finishOrbSwipe = event => {
-            if (!orbSwipe || event.pointerId !== orbSwipe.pointerId) return;
-
-            const {active, x} = orbSwipe;
-            const dx = event.clientX - x;
-
-            orbSwipe = null;
-
-            if (orb.hasPointerCapture(event.pointerId)) {
-                orb.releasePointerCapture(event.pointerId);
-            }
-
-            if (!active) return;
-
-            suppressOrbClickUntil = performance.now() + 250;
-
-            if (event.type === "pointerup" && Math.abs(dx) >= 60) {
-                mixArtists();
-            }
-        };
-
-        orb.addEventListener("pointerup", finishOrbSwipe);
-        orb.addEventListener("pointercancel", finishOrbSwipe);
-
-        orb.addEventListener("click", event => {
-            if (event.isTrusted && performance.now() < suppressOrbClickUntil) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-            }
-        }, {capture: true});
 
         // no native image/text dragging inside the ball area
         crystalSection.querySelector(".orb-area")
