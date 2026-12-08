@@ -19,6 +19,7 @@
     import {ARTIST}            from "./js/appTypes.js";
     import {Meta}              from "./js/meta.js";
     import {memoryDB}          from './js/memoryDB.js';
+    import {addGalleryImages}  from './js/galleryImages.js';
     import {DevServiceFactory} from "../../framework/client/js/service/dev/devServiceFactory.js";
     import {appProjectors}     from "./js/appProjectors.js";
     // import {defaultProjectors} from "../../framework/client/js/projector/defaultProjectors.js";
@@ -28,7 +29,8 @@
     siteController.setProjectors(appProjectors);
     // siteController.setProjectors(defaultProjectors);
 
-    siteController.setServiceFactory(DevServiceFactory(Meta(), memoryDB))
+    addGalleryImages(memoryDB)   // pictures from img/gallery.json, without an artist
+        .then( _ => siteController.setServiceFactory(DevServiceFactory(Meta(), memoryDB)))
         .then( _ => {
             const siteProjector  = siteController.getProjectors().siteProjector(siteController);
             document.body.append(...siteProjector.projectBodyContent());

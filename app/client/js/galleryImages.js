@@ -1,0 +1,45 @@
+import {ARTWORK} from "./appTypes.js";
+
+const MANIFEST_URL = "img/gallery.json";
+const IMG_DIR = "img/";
+
+/** "grumpy-aristocat.png" -> "Grumpy Aristocat" */
+export const titleFromFileName = fileName =>
+    fileName
+        .replace(/\.[^.]+$/, "")
+        .replace(/[-_]+/g, " ")
+        .trim()
+        .replace(/\b\p{L}/gu, ch => ch.toUpperCase());
+
+/**
+ * Adds every picture listed in img/gallery.json as an artwork that belongs
+ * to no artist. New picture: put the file into img/ and add its name to the
+ * manifest (a browser cannot list a folder by itself).
+ */
+export const addGalleryImages = async db => {
+    let fileNames;
+    try {
+        const response = await fetch(MANIFEST_URL);
+        if (!response.ok) return;
+        fileNames = await response.json();
+    } catch (error) {
+        console.warn("Galerie-Manifest nicht geladen:", error);
+        return;
+    }
+
+    const artworks = db[ARTWORK];
+    const known = new Set(artworks.map(artwork => artwork.pictureUrl));
+    let nextId = Math.max(-1, ...artworks.map(artwork => Number(artwork.id))) + 1;
+
+    fileNames.forEach(fileName => {
+        const pictureUrl = IMG_DIR + encodeURIComponent(fileName);
+        if (known.has(pictureUrl)) return;
+
+        artworks.push({
+            id:          String(nextId++),
+            displayedAs: titleFromFileName(fileName),
+            material:    "Image",
+            pictureUrl
+        });
+    });
+};
