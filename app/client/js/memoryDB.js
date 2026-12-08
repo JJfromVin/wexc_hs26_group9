@@ -113,9 +113,12 @@ const role_user_relation = [
     {id: "2", roleId: "2", userId: "2"},
 ];
 const artist_artwork_relation = [
-    {id: "0", artistId: "0", artworkId:"0"},
-    {id: "1", artistId: "0", artworkId:"1"},
-    {id: "2", artistId: "1", artworkId:"2"},
+    {id: "0", artistId: "0", artworkId: "0"},
+    {id: "1", artistId: "0", artworkId: "1"},
+    {id: "2", artistId: "1", artworkId: "2"},
+    {id: "3", artistId: "2", artworkId: "3"},
+    {id: "4", artistId: "3", artworkId: "4"},
+    {id: "5", artistId: "4", artworkId: "5"},
 ];
 const provenance_artwork_relation = [
     {id: "0", provenanceId: "0", artworkId:"2"},

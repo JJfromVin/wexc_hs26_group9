@@ -1,0 +1,975 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600&display=swap');
+
+/* Farben und Schriften */
+:root {
+    /* Variablen der Projektvorlage */
+    --clr-bg-dark: #14112a;
+    --clr-bg-half: #30284e;
+    --clr-fg-light: #f4f1ff;
+    --clr-accent: #b9a6ff;
+    --clr-attention: #ff92b5;
+
+    /* Oberflächen und Text */
+    --clr-surface: #221d3f;
+    --clr-surface-highlight: #292245;
+    --clr-muted: #9c95c2;
+    --clr-border: #383052;
+    --clr-selected: #f2c14e;
+
+    /* Künstler-Buttons */
+    --clr-item-bg: #8b7fd650;
+    --clr-item-hover: #8b7fd680;
+    --clr-item-glow: #b9a6ff30;
+    --clr-remove-hover: #14112a18;
+
+    /* Kristallkugel */
+    --clr-orb-border: #b9a6ff80;
+    --clr-orb-ring: #b9a6ff15;
+    --clr-orb-reflection: #f4f1ff55;
+    --clr-orb-highlight: #f4f1ff17;
+    --clr-orb-bottom: #8b7fd62e;
+    --clr-orb-bg: #8b7fd60c;
+    --clr-orb-inner-glow: #8b7fd618;
+    --clr-orb-shadow: #0a0817a0;
+    --clr-orb-outer-glow: #8b7fd610;
+
+    /* Sockel */
+    --clr-stand-edge: #292243;
+    --clr-stand-center: #504367;
+    --clr-stand-border: #6c5e8a;
+    --clr-stand-foot: #3d3458;
+
+    /* Layout */
+    --page-width: 1280px;
+    --sidebar-width: 260px;
+    --layout-gap: 24px;
+
+    /* Schriften */
+    --font-base: 'Inter', Arial, sans-serif;
+    --font-heading: 'Fraunces', Georgia, serif;
+}
+
+/* Bestehende Anwendung */
+body {
+    background: var(--clr-bg-dark);
+    color: var(--clr-fg-light);
+    color-scheme: dark;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+h1,
+h2 {
+    font-family: var(--font-heading);
+}
+
+button,
+input[type="submit"] {
+    color: var(--clr-fg-light);
+}
+
+summary::marker {
+    color: var(--clr-accent);
+}
+
+/* Seitenlayout: feste Navigation, flexibel schrumpfender Editor */
+main,
+main * {
+    box-sizing: border-box;
+}
+
+main {
+    width: min(var(--page-width), calc(100% - 32px));
+    min-width: 0;
+    margin: 0 auto 40px;
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: var(--layout-gap);
+}
+
+main > * {
+    min-width: 0;
+}
+
+/* Kristallkugel und Auswahlkarte */
+.crystal-selector,
+.crystal-selector * {
+    box-sizing: border-box;
+}
+
+.crystal-selector {
+    grid-column: 1 / -1;
+
+    display: grid;
+    grid-template-columns: minmax(0, 480px) minmax(0, 380px);
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+
+    padding: 48px 24px;
+}
+
+.crystal-selector .orb-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+/* Kristallkugel */
+.crystal-selector .orb {
+    position: relative;
+    display: grid;
+    place-items: center;
+
+    width: min(100%, 440px);
+    aspect-ratio: 1;
+    overflow: clip;
+
+    border: 1px solid var(--clr-orb-border);
+    border-radius: 50%;
+
+    background:
+            radial-gradient(
+                    circle at 27% 20%,
+                    var(--clr-orb-highlight),
+                    transparent 28%
+            ),
+            radial-gradient(
+                    ellipse at 50% 85%,
+                    var(--clr-orb-bottom),
+                    transparent 65%
+            ),
+            var(--clr-orb-bg);
+
+    box-shadow:
+            inset 0 0 45px var(--clr-orb-inner-glow),
+            inset -15px -12px 40px var(--clr-orb-shadow),
+            0 0 80px var(--clr-orb-outer-glow);
+}
+
+.crystal-selector .orb::before {
+    content: "";
+    position: absolute;
+    inset: 13px;
+
+    border: 1px solid var(--clr-orb-ring);
+    border-top-color: var(--clr-orb-reflection);
+    border-radius: 50%;
+
+    transform: rotate(-30deg);
+    pointer-events: none;
+}
+
+/* Künstlerpositionen in der Kugel.
+   Das Durchblättern wird im JavaScript gesteuert. */
+.crystal-selector .item-ring {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    width: 72%;
+    height: auto;
+    min-height: 0;
+
+    margin: 0;
+    padding: 6px;
+
+    list-style: none;
+    text-align: center;
+    overflow: visible;
+}
+
+.crystal-selector .item-ring:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 4px;
+    border-radius: 12px;
+}
+
+.crystal-selector .placeholder {
+    color: var(--clr-muted);
+}
+
+.crystal-selector .placeholder:hover,
+.crystal-selector .data-item:hover {
+    background: transparent;
+}
+
+/* Künstler-Buttons */
+.crystal-selector .data-item {
+    flex-shrink: 0;
+    width: 100%;
+    padding: 0;
+}
+
+.crystal-selector .data-item button {
+    width: 100%;
+    padding: 10px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 40px;
+
+    background: var(--clr-item-bg);
+    color: var(--clr-fg-light);
+    box-shadow: none;
+
+    font: inherit;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.crystal-selector .data-item button:hover {
+    background: var(--clr-item-hover);
+}
+
+.crystal-selector .data-item button:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 2px;
+}
+
+/* Mittlere Position */
+.crystal-selector .data-item.focused button {
+    min-height: 54px;
+
+    border-color: var(--clr-accent);
+    background: var(--clr-surface);
+    color: var(--clr-fg-light);
+    box-shadow: 0 0 18px var(--clr-item-glow);
+
+    font-size: 20px;
+    font-weight: 600;
+}
+
+/* Direkte Nachbarn */
+.crystal-selector .data-item.adjacent {
+    width: 84%;
+    opacity: 0.78;
+}
+
+.crystal-selector .data-item.adjacent button {
+    min-height: 40px;
+    padding: 7px 12px;
+    font-size: 15px;
+}
+
+/* Äußere Positionen */
+.crystal-selector .data-item.distant {
+    width: 68%;
+    opacity: 0.42;
+}
+
+.crystal-selector .data-item.distant button {
+    min-height: 30px;
+    padding: 5px 10px;
+    font-size: 12px;
+}
+
+/* Gold markiert tatsächlich ausgewählte Künstler. */
+.crystal-selector .data-item button[aria-pressed="true"] {
+    color: var(--clr-selected);
+}
+
+/* Breiter Sockel */
+.crystal-selector .stand {
+    position: relative;
+    width: min(280px, 90%);
+    margin-top: -7px;
+}
+
+.crystal-selector .stand-neck {
+    width: 72%;
+    height: 32px;
+    margin: 0 auto;
+
+    background: linear-gradient(
+            90deg,
+            var(--clr-stand-edge),
+            var(--clr-stand-center),
+            var(--clr-stand-edge)
+    );
+
+    clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+
+/* Single-/Multi-Ring direkt im Sockel */
+.crystal-selector .selection-mode {
+    position: relative;
+    isolation: isolate;
+
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+
+    height: 52px;
+    margin: 0;
+    padding: 5px;
+
+    border: 1px solid var(--clr-stand-border);
+    border-radius: 12px;
+
+    background: linear-gradient(
+            180deg,
+            var(--clr-stand-center),
+            var(--clr-stand-foot)
+    );
+
+    box-shadow:
+            inset 0 1px 0 var(--clr-orb-reflection),
+            0 6px 16px var(--clr-orb-shadow);
+
+    cursor: grab;
+    user-select: none;
+    touch-action: pan-y;
+}
+
+.crystal-selector .selection-mode.is-dragging {
+    cursor: grabbing;
+}
+
+/* Bewegliche Hervorhebung */
+.crystal-selector .mode-indicator {
+    position: absolute;
+    z-index: 0;
+
+    top: 5px;
+    bottom: 5px;
+    left: 5px;
+    width: calc((100% - 10px) / 2);
+
+    border: 1px solid var(--clr-orb-border);
+    border-radius: 8px;
+
+    background: var(--clr-surface);
+    box-shadow: 0 0 14px var(--clr-item-glow);
+
+    transform: translateX(0);
+    transition: transform 220ms ease;
+
+    pointer-events: none;
+}
+
+.crystal-selector .selection-mode:has(
+    [data-mode="multi"][aria-pressed="true"]
+) .mode-indicator {
+    transform: translateX(100%);
+}
+
+/* Beschriftungen im Sockel */
+.crystal-selector .selection-mode button {
+    position: relative;
+    z-index: 1;
+
+    min-width: 0;
+    padding: 0;
+
+    border: none;
+    border-radius: 8px;
+
+    background: transparent;
+    box-shadow: none;
+    color: var(--clr-muted);
+
+    font-family: var(--font-base);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+
+    cursor: inherit;
+    touch-action: pan-y;
+}
+
+.crystal-selector .selection-mode button[aria-pressed="true"] {
+    color: var(--clr-fg-light);
+    font-weight: 600;
+}
+
+.crystal-selector .selection-mode button:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 1px;
+}
+
+/* Auswahlkarte */
+.crystal-selector .selection {
+    min-width: 0;
+    padding: 32px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 20px;
+
+    background: linear-gradient(
+            135deg,
+            var(--clr-surface-highlight),
+            var(--clr-surface)
+    );
+}
+
+.crystal-selector .eyebrow {
+    margin: 0 0 14px;
+    color: var(--clr-accent);
+
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.crystal-selector .selection h2 {
+    margin: 0;
+    font-size: 26px;
+}
+
+.crystal-selector .selection-copy {
+    color: var(--clr-muted);
+    font-size: 14px;
+}
+
+/* Ausgewählte Künstler */
+.crystal-selector .selected-items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    max-height: 320px;
+    overflow-y: auto;
+
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--clr-accent) transparent;
+}
+
+.crystal-selector .selected-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 15px 20px;
+    border-radius: 28px;
+
+    background: var(--clr-selected);
+    color: var(--clr-bg-dark);
+
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.crystal-selector .selected-item:hover {
+    background: var(--clr-selected);
+}
+
+.crystal-selector .selected-item span {
+    min-width: 0;
+}
+
+/* Künstler aus der Merkliste entfernen */
+.crystal-selector .remove-selection {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    box-shadow: none;
+    color: var(--clr-bg-dark);
+
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.crystal-selector .remove-selection:hover {
+    background: var(--clr-remove-hover);
+}
+
+.crystal-selector .remove-selection:focus-visible {
+    outline: 2px solid var(--clr-bg-dark);
+    outline-offset: 2px;
+}
+
+/* Kugel und schwebende Artworks */
+.crystal-selector .orb-stage {
+    position: relative;
+    width: min(100%, 440px);
+
+    /* Platz für Karten, die oben über die Kugel hinausragen. */
+    margin-top: 48px;
+}
+
+.crystal-selector .orb-stage > .orb {
+    width: 100%;
+}
+
+/* Liegt über der Kugel, blockiert aber ihre Bedienung nicht. */
+.crystal-selector .artwork-orbit {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    pointer-events: none;
+}
+
+.crystal-selector .floating-artwork {
+    position: absolute;
+    width: 86px;
+    padding: 0;
+
+    transform: translate(-50%, -50%);
+}
+
+.crystal-selector .floating-artwork:hover {
+    background: transparent;
+}
+
+/* Kleine Bilderrahmen */
+.crystal-selector .artwork-card {
+    margin: 0;
+    padding: 5px;
+
+    border: 1px solid var(--clr-orb-border);
+    border-radius: 12px;
+
+    background: var(--clr-surface);
+    box-shadow:
+            0 8px 24px var(--clr-orb-shadow),
+            0 0 18px var(--clr-item-glow);
+
+    animation: artwork-float 4.5s ease-in-out infinite;
+    animation-delay: var(--float-delay, 0s);
+}
+
+.crystal-selector .artwork-card img {
+    display: block;
+    width: 100%;
+    height: 78px;
+
+    border-radius: 7px;
+    object-fit: cover;
+}
+
+.crystal-selector .artwork-card figcaption {
+    padding: 6px 3px 3px;
+
+    color: var(--clr-fg-light);
+    font-family: var(--font-base);
+    font-size: 10px;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.crystal-selector .artwork-card.without-image {
+    display: grid;
+    place-items: center;
+    min-height: 78px;
+}
+
+.crystal-selector .artwork-message {
+    position: absolute;
+    top: -36px;
+    left: 0;
+    width: 100%;
+
+    color: var(--clr-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Sanftes Schweben an festen Positionen */
+@keyframes artwork-float {
+    0%,
+    100% {
+        transform: translateY(0) rotate(-3deg);
+    }
+
+    50% {
+        transform: translateY(-10px) rotate(3deg);
+    }
+}
+
+/* Verwaltungsbereich passend zum Crystal-Ball-Design */
+
+/* Linke Navigation */
+main > .boxes {
+    width: 100%;
+    min-width: 0;
+    align-self: start;
+    padding: 16px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 20px;
+
+    background: var(--clr-surface);
+}
+
+main > .boxes details {
+    margin-top: 10px;
+    padding: 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 14px;
+
+    background: var(--clr-bg-dark);
+    box-shadow: none;
+}
+
+main > .boxes details:first-child {
+    margin-top: 0;
+}
+
+main > .boxes details > summary {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--clr-fg-light);
+    cursor: pointer;
+}
+
+main > .boxes ul {
+    margin-top: 10px;
+}
+
+main > .boxes li {
+    padding: 8px 12px;
+    border-radius: 10px;
+
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+main > .boxes li:hover {
+    background: var(--clr-bg-half);
+}
+
+main > .boxes li.selected {
+    background: var(--clr-bg-half);
+    color: var(--clr-accent);
+}
+
+/* Formularbereich */
+main > section.workbench {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 180px;
+    grid-template-rows: auto auto auto;
+    gap: 20px;
+    margin: 0;
+    align-self: start;
+    min-width: 0;
+    padding: 24px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 20px;
+
+    background: linear-gradient(
+            135deg,
+            var(--clr-surface-highlight),
+            var(--clr-surface)
+    );
+}
+
+main > section.workbench h2 {
+    grid-column: 1 / -1;
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--clr-fg-light);
+}
+
+main > section.workbench .actions {
+    grid-column: 1 / -1;
+    margin: 0;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+main > section.workbench form {
+    grid-column: 1;
+    grid-row: 3;
+    display: grid;
+    grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 14px 16px;
+    min-width: 0;
+    max-width: none;
+    margin: 0;
+}
+
+main > section.workbench form > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Eingabefelder */
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 10px;
+
+    background: var(--clr-bg-dark);
+    color: var(--clr-fg-light);
+
+    font-family: var(--font-base);
+    font-size: 14px;
+}
+
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]):hover {
+    border-color: var(--clr-stand-border);
+}
+
+section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]):focus-visible {
+    border-color: var(--clr-accent);
+    outline: 2px solid var(--clr-item-glow);
+    outline-offset: 2px;
+}
+
+section.workbench input:not([type="hidden"]):user-invalid {
+    border-color: var(--clr-attention);
+}
+
+/* Buttons */
+section.workbench button,
+section.workbench input[type="submit"] {
+    padding: 10px 18px;
+
+    border: 1px solid var(--clr-stand-border);
+    border-radius: 12px;
+
+    background: var(--clr-bg-half);
+    color: var(--clr-fg-light);
+    box-shadow: none;
+
+    font-family: var(--font-base);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+section.workbench button:hover,
+section.workbench input[type="submit"]:hover {
+    border-color: var(--clr-accent);
+    background: var(--clr-surface-highlight);
+}
+
+section.workbench button:focus-visible,
+section.workbench input[type="submit"]:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 3px;
+}
+
+/* Speichern hervorheben */
+section.workbench button[type="submit"],
+section.workbench input[type="submit"] {
+    border-color: var(--clr-accent);
+    background: var(--clr-accent);
+    color: var(--clr-bg-dark);
+    font-weight: 600;
+}
+
+section.workbench button[type="submit"]:hover,
+section.workbench input[type="submit"]:hover {
+    background: var(--clr-fg-light);
+}
+
+/* Löschen zurückhaltend kennzeichnen */
+section.workbench #workbenchDelete {
+    color: var(--clr-attention);
+}
+
+section.workbench #workbenchDelete:hover {
+    border-color: var(--clr-attention);
+}
+
+/* Beziehungen und Drag-and-drop-Bereiche */
+section.workbench .dropzone {
+    min-width: 0;
+    padding: 12px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 14px;
+
+    background: var(--clr-bg-dark);
+}
+
+section.workbench .dropzone.one {
+    background: var(--clr-bg-dark);
+}
+
+section.workbench .dropzone li {
+    padding: 7px 10px;
+    border-radius: 8px;
+
+    overflow-wrap: anywhere;
+    cursor: grab;
+}
+
+section.workbench .dropzone li:hover {
+    background: var(--clr-bg-half);
+}
+
+section.workbench .dropzone .remove {
+    margin-top: 8px;
+    padding: 8px 12px;
+
+    border: 1px dashed var(--clr-stand-border);
+    border-radius: 10px;
+
+    background: var(--clr-surface);
+    color: var(--clr-muted);
+
+    box-shadow: none;
+    filter: none;
+    opacity: 1;
+}
+
+section.workbench .dropzone .remove:hover {
+    border-color: var(--clr-attention);
+    color: var(--clr-attention);
+}
+
+/* Bildvorschau */
+section.workbench .preview {
+    /* Keep the image inside the editor instead of anchoring it outside. */
+    position: static;
+    position-anchor: auto;
+    inset: auto;
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    width: 100%;
+    min-width: 0;
+    max-height: none;
+    padding: 8px;
+
+    border: 1px solid var(--clr-border);
+    border-radius: 16px;
+
+    background: var(--clr-bg-dark);
+    box-shadow: 0 8px 24px var(--clr-orb-shadow);
+}
+
+section.workbench .preview img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    display: block;
+    border-radius: 10px;
+}
+
+/* Texte ohne aktive Auswahl */
+section.workbench .noSelection {
+    padding: 40px 16px;
+    color: var(--clr-muted);
+}
+
+section.workbench .readonly {
+    color: var(--clr-muted);
+    opacity: 1;
+}
+
+/* Responsive Anpassungen */
+@media (max-width: 1100px) {
+    main > section.workbench {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    section.workbench .preview {
+        grid-column: 1;
+        grid-row: 4;
+        width: min(180px, 100%);
+    }
+}
+
+@media (max-width: 900px) {
+    .crystal-selector {
+        grid-template-columns: minmax(0, 440px);
+        gap: 32px;
+    }
+}
+
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 560px) {
+    main > section.workbench {
+        padding: 16px;
+    }
+
+    main > section.workbench form {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .crystal-selector {
+        padding: 32px 12px;
+    }
+
+    .crystal-selector .item-ring {
+        width: 78%;
+        gap: 8px;
+    }
+
+    .crystal-selector .data-item.focused button {
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 16px;
+    }
+
+    .crystal-selector .data-item.adjacent button {
+        min-height: 32px;
+        padding: 5px 8px;
+        font-size: 13px;
+    }
+
+    .crystal-selector .data-item.distant button {
+        min-height: 26px;
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+
+    .crystal-selector .selection {
+        padding: 24px;
+    }
+
+    .crystal-selector .floating-artwork {
+        width: 64px;
+    }
+
+    .crystal-selector .artwork-card img {
+        height: 56px;
+    }
+
+    .crystal-selector .artwork-card figcaption {
+        font-size: 9px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .crystal-selector .artwork-card {
+        animation: none;
+    }
+
+    .crystal-selector .mode-indicator {
+        transition: none;
+    }
+}
+
