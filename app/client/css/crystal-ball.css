@@ -1029,3 +1029,55 @@ section.workbench .readonly {
     }
 }
 
+
+/* Header: Titel mittig im Fenster (nicht in der Spalte), Login rechts */
+body > header {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-block: 18px;
+    background:
+            radial-gradient(
+                    ellipse at 50% 0%,
+                    #8b7fd640,
+                    transparent 65%
+            ),
+            var(--clr-bg-dark);
+    border-bottom: 1px solid var(--clr-border);
+    box-shadow: 0 6px 28px #0a081780, 0 1px 0 var(--clr-orb-border);
+}
+
+body > header h1 {
+    grid-column: 2;
+    font-family: var(--font-heading);
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+
+    background: linear-gradient(
+            90deg,
+            var(--clr-fg-light),
+            var(--clr-accent) 45%,
+            var(--clr-attention)
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px var(--clr-item-glow));
+}
+
+body > header h1::before,
+body > header h1::after {
+    content: "✧";
+    margin-inline: 0.6em;
+    color: var(--clr-selected);
+    -webkit-text-fill-color: var(--clr-selected);
+    font-size: 0.6em;
+    vertical-align: middle;
+}
+
+body > header .login {
+    grid-column: 3;
+    justify-self: end;
+}
