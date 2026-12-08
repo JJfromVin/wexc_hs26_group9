@@ -11,6 +11,9 @@ body {
 }
 
 header {
+    position:              sticky; /* static header: stays visible on scroll */
+    top:                   0;
+    z-index:               10;
     display:               grid;
     grid-template-columns: 1fr max-content;
     align-items:           baseline;

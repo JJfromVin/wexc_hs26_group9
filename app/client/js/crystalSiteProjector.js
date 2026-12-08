@@ -189,6 +189,32 @@ export const CrystalSiteProjector = siteController => {
             });
         };
 
+        // Hold select: keeping the pointer pressed for 0.5s selects.
+        // A short click/browsing only centres.
+        const HOLD_MS = 500;
+        let holdTimer = null;
+        let holdFired = false;
+
+        const cancelHold = () => {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            ring.querySelectorAll(".dwelling")
+                .forEach(b => b.classList.remove("dwelling"));
+        };
+
+        // select if not selected, otherwise deselect
+        const toggleArtist = artist => {
+            if (!selectedIds.has(artist.id)) {
+                selectArtist(artist);
+                return;
+            }
+
+            selectedIds.delete(artist.id);
+            if (selectedArtistId === artist.id) selectedArtistId = null;
+            renderArtists();
+            showArtworks();
+        };
+
         const renderArtists = () => {
             const activeElement = document.activeElement;
             const focusedButtonId = ring.contains(activeElement)
@@ -265,14 +291,35 @@ export const CrystalSiteProjector = siteController => {
                     String(selectedIds.has(artist.id))
                 );
 
-                button.onclick = () => {
+                button.onpointerdown = event => {
+                    if (!event.isPrimary || event.button !== 0) return;
+
+                    cancelHold();
+                    holdFired = false;
+
                     if (artist.id !== centeredArtistId) {
+                        // other names: centre instantly, no hold bar
+                        ring.dataset.dir = "";
                         centeredArtistId = artist.id;
                         renderArtists();
                         return;
                     }
 
-                    selectArtist(artist);
+                    button.classList.add("dwelling");
+
+                    holdTimer = setTimeout(() => {
+                        holdTimer = null;
+                        holdFired = true;
+                        toggleArtist(artist);
+                    }, HOLD_MS);
+                };
+
+                button.onpointerup = button.onpointerleave =
+                    button.onpointercancel = cancelHold;
+
+                // short clicks never (de)select; only holding does
+                button.onclick = () => {
+                    holdFired = false;
                 };
 
                 item.append(button);
@@ -347,6 +394,7 @@ export const CrystalSiteProjector = siteController => {
                 % artistList.length;
 
             centeredArtistId = artistList[nextIndex].id;
+            ring.dataset.dir = direction > 0 ? "down" : "up";
             renderArtists();
         };
 
@@ -413,7 +461,7 @@ export const CrystalSiteProjector = siteController => {
                 event.preventDefault();
 
                 const artist = artists.get(centeredArtistId);
-                if (artist) selectArtist(artist);
+                if (artist) toggleArtist(artist);
             }
         });
 

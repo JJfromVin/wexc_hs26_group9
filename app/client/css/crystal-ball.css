@@ -963,7 +963,63 @@ section.workbench .readonly {
     }
 }
 
+/* Animation: ring items slide in when browsing, selection pulses,
+   dwell shows a 0.5s progress bar. */
+.crystal-selector .data-item {
+    animation: ring-in 260ms ease-out;
+}
+
+.crystal-selector .item-ring[data-dir="down"] .data-item {
+    --ring-from: 18px;
+}
+
+.crystal-selector .item-ring[data-dir="up"] .data-item {
+    --ring-from: -18px;
+}
+
+.crystal-selector .data-item.focused button[aria-pressed="true"]:not(.dwelling) {
+    animation: select-pulse 400ms ease-out;
+}
+
+.crystal-selector .data-item button.dwelling {
+    background-image: linear-gradient(
+            var(--clr-accent),
+            var(--clr-accent)
+    );
+    background-repeat: no-repeat;
+    background-position: left bottom;
+    background-size: 0% 3px;
+    animation: dwell-progress 500ms linear forwards;
+}
+
+@keyframes ring-in {
+    from {
+        opacity: 0;
+        transform: translateY(var(--ring-from, 0px)) scale(0.94);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes select-pulse {
+    0%   { transform: scale(1); }
+    40%  { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+@keyframes dwell-progress {
+    to { background-size: 100% 3px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .crystal-selector .data-item,
+    .crystal-selector .data-item.focused button[aria-pressed="true"]:not(.dwelling),
+    .crystal-selector .data-item button.dwelling {
+        animation: none;
+    }
+
     .crystal-selector .artwork-card {
         animation: none;
     }
