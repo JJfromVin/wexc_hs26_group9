@@ -1,6 +1,7 @@
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
+import {createRevUp} from "./crystalRevUp.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -189,6 +190,32 @@ export const CrystalSiteProjector = siteController => {
             });
         };
 
+        // Hold select: keeping the pointer pressed for 0.5s selects.
+        // A short click/browsing only centres.
+        const HOLD_MS = 500;
+        let holdTimer = null;
+        let holdFired = false;
+
+        const cancelHold = () => {
+            clearTimeout(holdTimer);
+            holdTimer = null;
+            ring.querySelectorAll(".dwelling")
+                .forEach(b => b.classList.remove("dwelling"));
+        };
+
+        // select if not selected, otherwise deselect
+        const toggleArtist = artist => {
+            if (!selectedIds.has(artist.id)) {
+                selectArtist(artist);
+                return;
+            }
+
+            selectedIds.delete(artist.id);
+            if (selectedArtistId === artist.id) selectedArtistId = null;
+            renderArtists();
+            showArtworks();
+        };
+
         const renderArtists = () => {
             const activeElement = document.activeElement;
             const focusedButtonId = ring.contains(activeElement)
@@ -265,14 +292,36 @@ export const CrystalSiteProjector = siteController => {
                     String(selectedIds.has(artist.id))
                 );
 
-                button.onclick = () => {
+                button.onpointerdown = event => {
+                    if (!event.isPrimary || event.button !== 0) return;
+                    if (rev.isBusy()) return;
+
+                    cancelHold();
+                    holdFired = false;
+
                     if (artist.id !== centeredArtistId) {
+                        // other names: centre instantly, no hold bar
+                        ring.dataset.dir = "";
                         centeredArtistId = artist.id;
                         renderArtists();
                         return;
                     }
 
-                    selectArtist(artist);
+                    button.classList.add("dwelling");
+
+                    holdTimer = setTimeout(() => {
+                        holdTimer = null;
+                        holdFired = true;
+                        toggleArtist(artist);
+                    }, HOLD_MS);
+                };
+
+                button.onpointerup = button.onpointerleave =
+                    button.onpointercancel = cancelHold;
+
+                // short clicks never (de)select; only holding does
+                button.onclick = () => {
+                    holdFired = false;
                 };
 
                 item.append(button);
@@ -347,6 +396,7 @@ export const CrystalSiteProjector = siteController => {
                 % artistList.length;
 
             centeredArtistId = artistList[nextIndex].id;
+            ring.dataset.dir = direction > 0 ? "down" : "up";
             renderArtists();
         };
 
@@ -366,6 +416,7 @@ export const CrystalSiteProjector = siteController => {
             }
 
             event.preventDefault();
+            if (rev.isBusy()) return;
 
             const now = performance.now();
 
@@ -398,8 +449,11 @@ export const CrystalSiteProjector = siteController => {
         }, {passive: false});
 
         ring.addEventListener("keydown", event => {
+            if (rev.handleKey(event)) return;
+
             if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                 event.preventDefault();
+                if (rev.isBusy()) return;
                 ring.focus({preventScroll: true});
 
                 moveCenter(event.key === "ArrowDown" ? 1 : -1);
@@ -411,9 +465,10 @@ export const CrystalSiteProjector = siteController => {
                 (event.key === "Enter" || event.key === " ")
             ) {
                 event.preventDefault();
+                if (rev.isBusy()) return;
 
                 const artist = artists.get(centeredArtistId);
-                if (artist) selectArtist(artist);
+                if (artist) toggleArtist(artist);
             }
         });
 
@@ -519,6 +574,28 @@ export const CrystalSiteProjector = siteController => {
                 event.stopImmediatePropagation();
             }
         }, {capture: true});
+
+        // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
+        // random artist that is not selected and not the current one.
+        const rev = createRevUp({
+            host: orb,
+            ring,
+            selector: crystalSection,
+            getList: () => [...artists.values()],
+            getAnchorId: () => centeredArtistId,
+            isExcluded: id => selectedIds.has(id),
+            getArtist: id => artists.get(id),
+            onLanded: artist => {
+                centeredArtistId = artist.id;
+                ring.dataset.dir = "";
+                renderArtists();
+            },
+            onDragStart: cancelHold
+        });
+
+        // no native image/text dragging inside the ball area
+        crystalSection.querySelector(".orb-area")
+            .addEventListener("dragstart", event => event.preventDefault());
 
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
