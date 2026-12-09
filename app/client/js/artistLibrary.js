@@ -1,0 +1,247 @@
+'use strict';
+
+// Original geometric placeholders, embedded as SVG data URLs. No image service.
+// Replace each work.src with your actual artwork URL when connecting real data.
+function placeholder(index) {
+    const palettes = [
+        ['#da947e', '#dfbd70', '#3e537d', '#f4dfb1'],
+        ['#e7aa70', '#fae3ae', '#5b6591', '#b14f4f'],
+        ['#9a99bb', '#ebc6a8', '#605078', '#d9b85f'],
+        ['#b0b8b4', '#f1e2c1', '#4f6874', '#b8a052'],
+        ['#dfd5c2', '#f9f0dd', '#242c40', '#c49b55'],
+        ['#d5b98c', '#eedcb4', '#3b4a68', '#b96b50']
+    ];
+    const [bg, light, dark, gold] = palettes[index % palettes.length];
+    const motifs = [
+        `<ellipse cx="100" cy="120" rx="75" ry="100" fill="${light}"/><ellipse cx="265" cy="360" rx="80" ry="120" fill="${dark}"/><path d="M40 430 Q340 240 95 170 Q20 80 240 45" fill="none" stroke="${gold}" stroke-width="18"/><circle cx="250" cy="170" r="54" fill="${dark}"/><circle cx="250" cy="170" r="30" fill="${bg}"/>`,
+        `<circle cx="175" cy="255" r="138" fill="${light}"/><g fill="none" stroke="${dark}" stroke-width="14"><ellipse cx="175" cy="255" rx="65" ry="126"/><ellipse cx="175" cy="255" rx="65" ry="126" transform="rotate(60 175 255)"/><ellipse cx="175" cy="255" rx="65" ry="126" transform="rotate(120 175 255)"/></g><circle cx="175" cy="255" r="25" fill="${gold}"/>`,
+        `<rect x="45" y="65" width="260" height="375" rx="130" fill="${light}"/><circle cx="175" cy="192" r="100" fill="${dark}"/><circle cx="175" cy="192" r="72" fill="${bg}"/><path d="M85 370 Q175 180 265 370Z" fill="${gold}"/><path d="M175 75 V435" stroke="${dark}" stroke-width="3"/>`,
+        `<g fill="none" stroke="${dark}" stroke-width="3"><ellipse cx="175" cy="250" rx="120" ry="190"/><ellipse cx="175" cy="250" rx="90" ry="155"/><ellipse cx="175" cy="250" rx="60" ry="120"/></g><circle cx="175" cy="170" r="65" fill="${light}"/><circle cx="175" cy="330" r="65" fill="${gold}"/><path d="M175 40V460" stroke="${dark}" stroke-width="3"/>`,
+        `<path d="M175 50 A180 200 0 0 0 175 450Z" fill="${dark}"/><path d="M175 50 A180 200 0 0 1 175 450Z" fill="${light}"/><circle cx="175" cy="250" r="105" fill="${gold}"/><path d="M175 145 A105 105 0 0 0 175 355Z" fill="${light}"/><path d="M175 145 A105 105 0 0 1 175 355Z" fill="${dark}"/>`,
+        `<circle cx="175" cy="155" r="110" fill="${light}"/><path d="M175 75L320 420H30Z" fill="${dark}"/><path d="M175 150L280 400H70Z" fill="${gold}"/><path d="M175 230L240 380H110Z" fill="${bg}"/>`
+    ];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="350" height="500" viewBox="0 0 350 500"><rect width="350" height="500" fill="${bg}"/>${motifs[index % motifs.length]}<rect x="16" y="16" width="318" height="468" rx="2" fill="none" stroke="${light}" opacity=".35"/></svg>`;
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+export const demoArtist = {
+    id: 'demo-artist',
+    name: 'Hilma af Klint',
+    works: [
+        {
+            id: 'childhood',
+            title: 'The Ten Largest, No. 1, Childhood',
+            src: placeholder(0),
+            alt: 'Abstract placeholder with coral, cream and blue ovals and a winding gold line.'
+        },
+        {
+            id: 'youth',
+            title: 'The Ten Largest, No. 3, Youth',
+            src: placeholder(1),
+            alt: 'Abstract placeholder with an interlocking blue flower on a warm peach ground.'
+        },
+        {
+            id: 'adulthood',
+            title: 'The Ten Largest, No. 7, Adulthood',
+            src: placeholder(2),
+            alt: 'Abstract placeholder with lavender circles and a golden triangle.'
+        },
+        {
+            id: 'old-age',
+            title: 'The Ten Largest, No. 9, Old Age',
+            src: placeholder(3),
+            alt: 'Abstract placeholder with concentric oval outlines and two pale and gold circles.'
+        },
+        {
+            id: 'swan',
+            title: 'The Swan, No. 17',
+            src: placeholder(4),
+            alt: 'Abstract placeholder with contrasting dark and ivory semicircles.'
+        },
+        // DEMO ONLY: remove demoLoading or set it to false to load this normally.
+        {
+            id: 'altarpiece',
+            title: 'Altarpiece, No. 1',
+            src: placeholder(5),
+            alt: 'Abstract placeholder with nested triangles beneath a pale circular halo.',
+            demoLoading: true
+        }
+    ]
+};
+
+// Roman numerals always derive from deck order, never from title text or IDs.
+function romanNumeral(number) {
+    const symbols = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+    let result = '';
+    for (const [value, symbol] of symbols) {
+        while (number >= value) {
+            result += symbol;
+            number -= value;
+        }
+    }
+    return result;
+}
+
+
+export function createArtistLibrary() {
+    const template = document.createElement('template');
+    template.innerHTML = `<section class="library artist-library" aria-label="Artist library">
+      <div class="atmosphere" aria-hidden="true"></div>
+      <div class="library-heading">
+        <p class="eyebrow">Crystal Ball · Artist library</p>
+        <h2 data-library="artist-name"></h2>
+        <p class="library-description" data-library="library-description"></p>
+      </div>
+      <ul class="deck" data-library="artwork-deck" aria-label="Artworks"></ul>
+      <p class="empty" data-library="empty-message" hidden>Ziehe ein Bild aus der Kristallkugel hierher. Alternativ kannst du das Bild anklicken oder mit Enter hinzufügen.</p>
+      <p class="sr-only" data-library="library-status" role="status" aria-live="polite"></p>
+    </section>`;
+    const element = template.content.firstElementChild;
+    let renderVersion = 0;
+
+    /** Public integration point: renderLibrary({id, name, works:[{id,title,src,alt}]}). */
+    function renderLibrary(artist) {
+        const version = ++renderVersion;
+        const works = Array.isArray(artist?.works) ? artist.works : [];
+        const deck = element.querySelector('[data-library="artwork-deck"]');
+        const status = element.querySelector('[data-library="library-status"]');
+        element.querySelector('[data-library="artist-name"]').textContent = artist?.name || 'Your artist library';
+        element.querySelector('[data-library="library-description"]').textContent = `${works.length} ${works.length === 1 ? 'Werk' : 'Werke'} · Deine gesammelten Artworks`;
+        element.querySelector('[data-library="empty-message"]').hidden = works.length > 0;
+        status.textContent = '';
+        deck.replaceChildren();
+
+        works.forEach((work, index) => {
+            const title = String(work.title || 'Untitled');
+            const li = document.createElement('li');
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.draggable = true;
+            card.setAttribute('aria-description', 'Zum Entfernen zurück auf die Kristallkugel ziehen oder Entf drücken.');
+            card.className = 'tarot-card';
+            card.dataset.state = 'loading';
+            card.dataset.workId = String(work.id ?? index);
+            card.setAttribute('aria-busy', 'true');
+            card.setAttribute('aria-label', `Loading ${title}`);
+            card.setAttribute('aria-pressed', 'false');
+            // Static markup only. All supplied text is assigned through textContent.
+            card.innerHTML = `
+          <span class="card-turn">
+            <span class="card-face card-back" aria-hidden="true">
+              <span class="back-emblem">✦</span>
+            </span>
+            <span class="card-face card-front" aria-hidden="true">
+              <span class="card-top">
+                <span class="ornament" aria-hidden="true">✦</span>
+                <span class="numeral"></span>
+                <span class="ornament" aria-hidden="true">✦</span>
+              </span>
+              <span class="artwork"></span>
+              <span class="card-title"><span class="card-title-text"></span></span>
+            </span>
+          </span>`;
+            const front = card.querySelector('.card-front');
+            const art = card.querySelector('.artwork');
+            card.querySelector('.numeral').textContent = romanNumeral(index + 1);
+            card.querySelector('.card-title-text').textContent = title;
+            card.title = title;
+            li.append(card);
+            deck.append(li);
+
+            card.addEventListener('click', event => {
+                if (event.detail > 0 && performance.now() < Number(element.dataset.suppressClickUntil || 0)) return;
+                if (card.dataset.state === 'loading') return;
+                deck.querySelectorAll('.tarot-card').forEach(other => {
+                    const drawn = other === card;
+                    other.classList.toggle('is-drawn', drawn);
+                    other.setAttribute('aria-pressed', String(drawn));
+                });
+                status.textContent = `Drawn: ${title}`;
+                // Optional consumer hook; this component does not navigate or mutate data.
+                card.dispatchEvent(new CustomEvent('artworkselect', {
+                    bubbles: true,
+                    detail: {artistId: artist.id, work}
+                }));
+            });
+
+            // Permanently visible loading example. No request is started for this card.
+            if (work.demoLoading === true) return;
+
+            const image = new Image();
+            image.alt = String(work.alt || title);
+            image.decoding = 'async';
+            image.draggable = false;
+            let settled = false;
+
+            function finish(failed) {
+                if (settled) return;
+                settled = true;
+                if (version !== renderVersion) return; // Ignore results from an older artist.
+                if (failed) {
+                    art.innerHTML = `<svg class="moon" viewBox="0 0 40 40" aria-hidden="true"><path d="M29 6A15 15 0 1 0 34 30A17 17 0 0 1 29 6Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+                } else {
+                    art.append(image);
+                }
+                // Ensure a painted back exists before starting the flip for cached images.
+                requestAnimationFrame(() => requestAnimationFrame(() => {
+                    if (version !== renderVersion) return;
+                    card.dataset.state = failed ? 'error' : 'ready';
+                    card.setAttribute('aria-busy', 'false');
+                    card.setAttribute('aria-label', failed ? `${title}. Artwork image unavailable` : title);
+                    front.removeAttribute('aria-hidden');
+                }));
+            }
+
+            image.onload = () => finish(false);
+            image.onerror = () => finish(true);
+            if (typeof work.src === 'string' && work.src.trim()) image.src = work.src;
+            else finish(true);
+        });
+    }
+
+
+    const collectedWorks = new Map();
+
+    function addWork(work) {
+        const id = String(work.id);
+        const status = element.querySelector('[data-library="library-status"]');
+        if (collectedWorks.has(id)) {
+            status.textContent = `${work.title} ist bereits in deiner Galerie.`;
+            return false;
+        }
+        collectedWorks.set(id, {...work});
+        renderLibrary({name: 'Deine Galerie', works: [...collectedWorks.values()]});
+        status.textContent = `${work.title} wurde zur Galerie hinzugefügt.`;
+        return true;
+    }
+
+    function removeWork(id) {
+        const work = collectedWorks.get(String(id));
+        if (!work) return false;
+        collectedWorks.delete(String(id));
+        renderLibrary({name: 'Deine Galerie', works: [...collectedWorks.values()]});
+        element.querySelector('[data-library="library-status"]').textContent =
+            `${work.title} wurde aus der Galerie entfernt.`;
+        return true;
+    }
+
+    element.addEventListener('keydown', event => {
+        const card = event.target.closest('.tarot-card');
+        if (!card || event.key !== 'Delete') return;
+        event.preventDefault();
+        const cards = [...element.querySelectorAll('.tarot-card')];
+        const index = cards.indexOf(card);
+        removeWork(card.dataset.workId);
+        const remaining = element.querySelectorAll('.tarot-card');
+        const next = remaining[Math.min(index, remaining.length - 1)];
+        if (next) next.focus({preventScroll: true});
+        else {
+            const heading = element.querySelector('[data-library="artist-name"]');
+            heading.tabIndex = -1;
+            heading.focus({preventScroll: true});
+        }
+    });
+
+    renderLibrary({name: 'Deine Galerie', works: []});
+    return {element, renderLibrary, addWork, removeWork};
+}

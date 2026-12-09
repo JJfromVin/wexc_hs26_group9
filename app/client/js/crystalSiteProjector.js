@@ -1,3 +1,4 @@
+import {createArtistLibrary} from "./artistLibrary.js";
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
@@ -9,6 +10,7 @@ export const CrystalSiteProjector = siteController => {
     const projectBodyContent = () => {
         const content = originalProjector.projectBodyContent();
         const [header, main] = content;
+        const library = createArtistLibrary();
 
         header.querySelector("h1").textContent = "Crystal ball";
 
@@ -56,27 +58,11 @@ export const CrystalSiteProjector = siteController => {
                         </div>
                     </div>
                 </div>
-
-                <aside class="selection"
-                       aria-labelledby="crystal-selection-title">
-                    <p class="eyebrow">Deine Auswahl</p>
-
-                    <h2 id="crystal-selection-title">
-                        Ein kleiner Fund
-                    </h2>
-
-                    <p class="selection-copy">
-                        Hier erscheinen deine ausgewählten Künstler.
-                    </p>
-
-                    <ul class="selected-items"></ul>
-                </aside>
             </section>
         `);
 
         const orb = crystalSection.querySelector(".orb");
         const ring = crystalSection.querySelector(".item-ring");
-        const selectedItems = crystalSection.querySelector(".selected-items");
         const modeRing = crystalSection.querySelector(".selection-mode");
         const modeButtons = modeRing.querySelectorAll("[data-mode]");
 
@@ -93,6 +79,92 @@ export const CrystalSiteProjector = siteController => {
         const artworkOrbit = crystalSection.querySelector(".artwork-orbit");
 
         let artworkRequestId = 0;
+        const ARTWORK_DRAG_TYPE = 'application/x-crystal-artwork';
+        let activeDraggedWork = null;
+        let suppressArtworkClickUntil = 0;
+
+        const clearArtworkDrag = () => {
+            activeDraggedWork = null;
+            library.element.classList.remove('can-drop', 'is-drop-over');
+        };
+        const acceptsArtwork = event => activeDraggedWork !== null &&
+            [...(event.dataTransfer?.types ?? [])].includes(ARTWORK_DRAG_TYPE);
+
+        library.element.addEventListener('dragenter', event => {
+            if (!acceptsArtwork(event)) return;
+            event.preventDefault();
+            library.element.classList.add('is-drop-over');
+        });
+        library.element.addEventListener('dragover', event => {
+            if (!acceptsArtwork(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+            library.element.classList.add('is-drop-over');
+        });
+        library.element.addEventListener('dragleave', event => {
+            if (!(event.relatedTarget instanceof Node) ||
+                !library.element.contains(event.relatedTarget)) {
+                library.element.classList.remove('is-drop-over');
+            }
+        });
+        library.element.addEventListener('drop', event => {
+            if (!acceptsArtwork(event)) return;
+            event.preventDefault();
+            const id = event.dataTransfer.getData(ARTWORK_DRAG_TYPE);
+            if (id === String(activeDraggedWork.id)) library.addWork(activeDraggedWork);
+            clearArtworkDrag();
+        });
+
+        // Return a collected tarot card to the crystal ball to remove it.
+        const RETURN_DRAG_TYPE = 'application/x-crystal-gallery-return';
+        const returnZone = crystalSection.querySelector('.orb-stage');
+        let returningCard = null;
+
+        const clearReturnDrag = () => {
+            returningCard?.classList.remove('is-returning');
+            returningCard = null;
+            returnZone.classList.remove('can-return', 'is-return-over');
+        };
+        const acceptsReturn = event => returningCard !== null &&
+            [...(event.dataTransfer?.types ?? [])].includes(RETURN_DRAG_TYPE);
+
+        library.element.addEventListener('dragstart', event => {
+            const card = event.target.closest('.tarot-card');
+            if (!card || !event.dataTransfer) return;
+            returningCard = card;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData(RETURN_DRAG_TYPE, card.dataset.workId);
+            card.classList.add('is-returning');
+            returnZone.classList.add('can-return');
+        });
+        library.element.addEventListener('dragend', () => {
+            library.element.dataset.suppressClickUntil = String(performance.now() + 250);
+            clearReturnDrag();
+        });
+        returnZone.addEventListener('dragenter', event => {
+            if (!acceptsReturn(event)) return;
+            event.preventDefault();
+            returnZone.classList.add('is-return-over');
+        });
+        returnZone.addEventListener('dragover', event => {
+            if (!acceptsReturn(event)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            returnZone.classList.add('is-return-over');
+        });
+        returnZone.addEventListener('dragleave', event => {
+            if (!(event.relatedTarget instanceof Node) || !returnZone.contains(event.relatedTarget)) {
+                returnZone.classList.remove('is-return-over');
+            }
+        });
+        returnZone.addEventListener('drop', event => {
+            if (!acceptsReturn(event)) return;
+            event.preventDefault();
+            const id = event.dataTransfer.getData(RETURN_DRAG_TYPE);
+            if (id === returningCard.dataset.workId) library.removeWork(id);
+            library.element.dataset.suppressClickUntil = String(performance.now() + 250);
+            clearReturnDrag();
+        });
 
         const showArtworks = async () => {
             const requestId = ++artworkRequestId;
@@ -136,12 +208,41 @@ export const CrystalSiteProjector = siteController => {
                     item.style.top = `${50 + Math.sin(angle) * 47}%`;
                     item.style.setProperty("--float-delay", `${index * -0.8}s`);
 
-                    const card = document.createElement("figure");
+                    const card = document.createElement("button");
+                    card.type = "button";
+                    card.draggable = true;
                     card.className = "artwork-card";
-                    card.title = artwork.displayedAs;
+                    card.title = `${artwork.displayedAs} – in die Galerie ziehen oder anklicken`;
+                    card.setAttribute('aria-label', `${artwork.displayedAs} zur Galerie hinzufügen`);
+                    const work = {
+                        id: artwork.id,
+                        title: artwork.displayedAs,
+                        src: artwork.pictureUrl === 'https://_' ? '' : artwork.pictureUrl,
+                        alt: artwork.displayedAs
+                    };
+                    card.onclick = event => {
+                        if (event.detail === 0 || performance.now() >= suppressArtworkClickUntil) {
+                            library.addWork(work);
+                        }
+                    };
+                    card.addEventListener('dragstart', event => {
+                        if (!event.dataTransfer) return;
+                        activeDraggedWork = work;
+                        event.dataTransfer.effectAllowed = 'copy';
+                        event.dataTransfer.setData(ARTWORK_DRAG_TYPE, String(work.id));
+                        event.dataTransfer.setDragImage(card, card.clientWidth / 2, card.clientHeight / 2);
+                        card.classList.add('is-dragging');
+                        library.element.classList.add('can-drop');
+                    });
+                    card.addEventListener('dragend', () => {
+                        suppressArtworkClickUntil = performance.now() + 250;
+                        card.classList.remove('is-dragging');
+                        clearArtworkDrag();
+                    });
 
                     const image = document.createElement("img");
                     image.alt = "";
+                    image.draggable = false;
                     image.decoding = "async";
                     image.referrerPolicy = "no-referrer";
 
@@ -159,7 +260,8 @@ export const CrystalSiteProjector = siteController => {
                         card.classList.add("without-image");
                     }
 
-                    const caption = document.createElement("figcaption");
+                    const caption = document.createElement("span");
+                    caption.className = "artwork-caption";
                     caption.textContent = artwork.displayedAs;
 
                     card.append(caption);
@@ -223,7 +325,6 @@ export const CrystalSiteProjector = siteController => {
                 : undefined;
 
             ring.replaceChildren();
-            selectedItems.replaceChildren();
 
             if (artists.size === 0) {
                 const message = document.createElement("li");
@@ -326,50 +427,6 @@ export const CrystalSiteProjector = siteController => {
 
                 item.append(button);
                 ring.append(item);
-            });
-
-            selectedIds.forEach(id => {
-                const artist = artists.get(id);
-                if (!artist) return;
-
-                const item = document.createElement("li");
-                item.className = "selected-item";
-
-                const name = document.createElement("span");
-                name.textContent = `✧ ${artist.displayedAs}`;
-                item.append(name);
-
-                if (selectionMode === "multi") {
-                    const removeButton = document.createElement("button");
-                    removeButton.type = "button";
-                    removeButton.className = "remove-selection";
-                    removeButton.textContent = "×";
-
-                    removeButton.setAttribute(
-                        "aria-label",
-                        `${artist.displayedAs} aus Auswahl entfernen`
-                    );
-
-                    removeButton.onclick = () => {
-                        selectedIds.delete(id);
-                        renderArtists();
-                        showArtworks();
-
-                        const nextButton =
-                            selectedItems.querySelector("button");
-
-                        const multiButton =
-                            modeRing.querySelector('[data-mode="multi"]');
-
-                        (nextButton ?? multiButton).focus({
-                            preventScroll: true
-                        });
-                    };
-
-                    item.append(removeButton);
-                }
-
-                selectedItems.append(item);
             });
 
             if (focusedButtonId !== undefined) {
@@ -593,9 +650,12 @@ export const CrystalSiteProjector = siteController => {
             onDragStart: cancelHold
         });
 
-        // no native image/text dragging inside the ball area
+        // Allow artwork cards to be dragged; keep artist text and other elements protected.
         crystalSection.querySelector(".orb-area")
-            .addEventListener("dragstart", event => event.preventDefault());
+            .addEventListener("dragstart", event => {
+                if (!(event.target instanceof Element) ||
+                    !event.target.closest('.artwork-card')) event.preventDefault();
+            });
 
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
@@ -673,6 +733,7 @@ export const CrystalSiteProjector = siteController => {
                 ring.replaceChildren(message);
             });
 
+        crystalSection.append(library.element);
         main.prepend(crystalSection);
 
         return content;
