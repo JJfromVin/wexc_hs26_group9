@@ -183,10 +183,16 @@ main > * {
     overflow: visible;
 }
 
+/* No square box around the list while scrolling it. For keyboard users,
+   focus is shown as a round ring that follows the edge of the ball. */
+.crystal-selector .item-ring:focus,
 .crystal-selector .item-ring:focus-visible {
+    outline: none;
+}
+
+.crystal-selector .orb:has(.item-ring:focus-visible) {
     outline: 2px solid var(--clr-accent);
-    outline-offset: 4px;
-    border-radius: 12px;
+    outline-offset: 6px;
 }
 
 .crystal-selector .placeholder {
