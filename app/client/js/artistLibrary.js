@@ -69,6 +69,11 @@ export const demoArtist = {
     ]
 };
 
+// DEMO ONLY: the gallery always ends with this card, which stays in its loading state
+// so the loading design can be seen. Set to false (or delete these lines) to remove it.
+const SHOW_DEMO_LOADING_CARD = true;
+const DEMO_LOADING_WORK = demoArtist.works.find(work => work.demoLoading === true);
+
 // Roman numerals always derive from deck order, never from title text or IDs.
 function romanNumeral(number) {
     const symbols = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -93,7 +98,7 @@ export function createArtistLibrary() {
         <p class="library-description" data-library="library-description"></p>
       </div>
       <ul class="deck" data-library="artwork-deck" aria-label="Artworks"></ul>
-      <p class="empty" data-library="empty-message" hidden>Ziehe ein Bild aus der Kristallkugel hierher. Alternativ kannst du das Bild anklicken oder mit Enter hinzufügen.</p>
+      <p class="empty" data-library="empty-message" hidden>Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.</p>
       <p class="sr-only" data-library="library-status" role="status" aria-live="polite"></p>
     </section>`;
     const element = template.content.firstElementChild;
@@ -103,11 +108,13 @@ export function createArtistLibrary() {
     function renderLibrary(artist) {
         const version = ++renderVersion;
         const works = Array.isArray(artist?.works) ? artist.works : [];
+        // The demo loading card is not a real work: leave it out of the count and the empty check.
+        const realCount = works.filter(work => work.demoLoading !== true).length;
         const deck = element.querySelector('[data-library="artwork-deck"]');
         const status = element.querySelector('[data-library="library-status"]');
         element.querySelector('[data-library="artist-name"]').textContent = artist?.name || 'Your artist library';
-        element.querySelector('[data-library="library-description"]').textContent = `${works.length} ${works.length === 1 ? 'Werk' : 'Werke'} · Deine gesammelten Artworks`;
-        element.querySelector('[data-library="empty-message"]').hidden = works.length > 0;
+        element.querySelector('[data-library="library-description"]').textContent = `${realCount} ${realCount === 1 ? 'work' : 'works'} · Your collected artworks`;
+        element.querySelector('[data-library="empty-message"]').hidden = realCount > 0;
         status.textContent = '';
         deck.replaceChildren();
 
@@ -116,8 +123,10 @@ export function createArtistLibrary() {
             const li = document.createElement('li');
             const card = document.createElement('button');
             card.type = 'button';
-            card.draggable = true;
-            card.setAttribute('aria-description', 'Zum Entfernen zurück auf die Kristallkugel ziehen oder Entf drücken.');
+            const isDemo = work.demoLoading === true;
+            // The demo card is permanent: it cannot be dragged back to the ball or deleted.
+            card.draggable = !isDemo;
+            if (!isDemo) card.setAttribute('aria-description', 'To remove it, drag it back onto the crystal ball or press Delete.');
             card.className = 'tarot-card';
             card.dataset.state = 'loading';
             card.dataset.workId = String(work.id ?? index);
@@ -165,7 +174,7 @@ export function createArtistLibrary() {
             });
 
             // Permanently visible loading example. No request is started for this card.
-            if (work.demoLoading === true) return;
+            if (isDemo) return;
 
             const image = new Image();
             image.alt = String(work.alt || title);
@@ -202,16 +211,23 @@ export function createArtistLibrary() {
 
     const collectedWorks = new Map();
 
+    // Collected works first (numbered I, II, III…), then the permanent demo loading card.
+    function renderCollection() {
+        const works = [...collectedWorks.values()];
+        if (SHOW_DEMO_LOADING_CARD) works.push(DEMO_LOADING_WORK);
+        renderLibrary({name: 'Your gallery', works});
+    }
+
     function addWork(work) {
         const id = String(work.id);
         const status = element.querySelector('[data-library="library-status"]');
         if (collectedWorks.has(id)) {
-            status.textContent = `${work.title} ist bereits in deiner Galerie.`;
+            status.textContent = `${work.title} is already in your gallery.`;
             return false;
         }
         collectedWorks.set(id, {...work});
-        renderLibrary({name: 'Deine Galerie', works: [...collectedWorks.values()]});
-        status.textContent = `${work.title} wurde zur Galerie hinzugefügt.`;
+        renderCollection();
+        status.textContent = `${work.title} was added to your gallery.`;
         return true;
     }
 
@@ -219,9 +235,9 @@ export function createArtistLibrary() {
         const work = collectedWorks.get(String(id));
         if (!work) return false;
         collectedWorks.delete(String(id));
-        renderLibrary({name: 'Deine Galerie', works: [...collectedWorks.values()]});
+        renderCollection();
         element.querySelector('[data-library="library-status"]').textContent =
-            `${work.title} wurde aus der Galerie entfernt.`;
+            `${work.title} was removed from your gallery.`;
         return true;
     }
 
@@ -231,7 +247,7 @@ export function createArtistLibrary() {
         event.preventDefault();
         const cards = [...element.querySelectorAll('.tarot-card')];
         const index = cards.indexOf(card);
-        removeWork(card.dataset.workId);
+        if (!removeWork(card.dataset.workId)) return; // e.g. the demo card
         const remaining = element.querySelectorAll('.tarot-card');
         const next = remaining[Math.min(index, remaining.length - 1)];
         if (next) next.focus({preventScroll: true});
@@ -242,6 +258,6 @@ export function createArtistLibrary() {
         }
     });
 
-    renderLibrary({name: 'Deine Galerie', works: []});
+    renderCollection();
     return {element, renderLibrary, addWork, removeWork};
 }

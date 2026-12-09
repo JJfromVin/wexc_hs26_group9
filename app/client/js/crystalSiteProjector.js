@@ -15,21 +15,21 @@ export const CrystalSiteProjector = siteController => {
         header.querySelector("h1").textContent = "Crystal ball";
 
         const [crystalSection] = dom(`
-            <section class="crystal-selector" aria-label="Künstlerauswahl">
+            <section class="crystal-selector" aria-label="Artist selection">
                 <div class="orb-area">
                     <div class="orb-stage">
                         <div class="orb">
                             <ul class="item-ring"
                                 tabindex="0"
-                                aria-label="Künstler: mit Pfeiltasten blättern, mit Enter auswählen">
+                                aria-label="Artists: browse with the arrow keys, select with Enter">
                                 <li class="placeholder">
-                                    Künstler werden geladen …
+                                    Loading artists …
                                 </li>
                             </ul>
                         </div>
                     
                         <ul class="artwork-orbit"
-                            aria-label="Artworks des ausgewählten Künstlers">
+                            aria-label="Artworks of the selected artist">
                         </ul>
                     </div>
 
@@ -38,8 +38,8 @@ export const CrystalSiteProjector = siteController => {
 
                         <div class="selection-mode"
                              role="group"
-                             aria-label="Auswahlmodus"
-                             title="Zum Umschalten seitlich ziehen oder anklicken">
+                             aria-label="Selection mode"
+                             title="Drag sideways or click to switch">
 
                             <span class="mode-indicator"
                                   aria-hidden="true"></span>
@@ -212,8 +212,8 @@ export const CrystalSiteProjector = siteController => {
                     card.type = "button";
                     card.draggable = true;
                     card.className = "artwork-card";
-                    card.title = `${artwork.displayedAs} – in die Galerie ziehen oder anklicken`;
-                    card.setAttribute('aria-label', `${artwork.displayedAs} zur Galerie hinzufügen`);
+                    card.title = `${artwork.displayedAs} – drag into the gallery or click to add`;
+                    card.setAttribute('aria-label', `Add ${artwork.displayedAs} to the gallery`);
                     const work = {
                         id: artwork.id,
                         title: artwork.displayedAs,
@@ -271,11 +271,11 @@ export const CrystalSiteProjector = siteController => {
             } catch (error) {
                 if (requestId !== artworkRequestId) return;
 
-                console.error("Artworks konnten nicht geladen werden:", error);
+                console.error("Artworks could not be loaded:", error);
 
                 const message = document.createElement("li");
                 message.className = "artwork-message";
-                message.textContent = "Artworks konnten nicht geladen werden.";
+                message.textContent = "Artworks could not be loaded.";
 
                 artworkOrbit.append(message);
             } finally {
@@ -330,8 +330,8 @@ export const CrystalSiteProjector = siteController => {
                 const message = document.createElement("li");
                 message.className = "placeholder";
                 message.textContent = loading
-                    ? "Künstler werden geladen …"
-                    : "Keine Künstler vorhanden.";
+                    ? "Loading artists …"
+                    : "No artists available.";
 
                 ring.append(message);
 
@@ -721,14 +721,14 @@ export const CrystalSiteProjector = siteController => {
                 loading = false;
 
                 console.error(
-                    "Künstler konnten nicht geladen werden:",
+                    "Artists could not be loaded:",
                     error
                 );
 
                 const message = document.createElement("li");
                 message.className = "placeholder";
                 message.textContent =
-                    "Künstler konnten nicht geladen werden.";
+                    "Artists could not be loaded.";
 
                 ring.replaceChildren(message);
             });

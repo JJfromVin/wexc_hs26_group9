@@ -23,7 +23,7 @@ export const addGalleryImages = async db => {
         if (!response.ok) return;
         fileNames = await response.json();
     } catch (error) {
-        console.warn("Galerie-Manifest nicht geladen:", error);
+        console.warn("Gallery manifest could not be loaded:", error);
         return;
     }
 
