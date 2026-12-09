@@ -136,7 +136,56 @@
     line-height: 1.7;
 }
 
-/* Drop hint, shown while no artwork has been collected yet. */
+/* Single mode: credit the drawn card to the artist in the middle of the ball. */
+.artist-library .library-actions:empty {
+    display: none;
+}
+
+.artist-library .library-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    margin-top: 20px;
+}
+
+.artist-library .credit-button {
+    padding: 10px 18px;
+    border: 1px solid var(--selected);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--selected);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.artist-library .credit-button:hover:not(:disabled) {
+    background: #2e2754;
+    box-shadow: 0 0 24px rgba(242, 193, 78, .3);
+}
+
+.artist-library .credit-button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+.artist-library .credit-button:disabled {
+    border-color: var(--muted);
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+.artist-library .credit-hint {
+    flex: 1 1 240px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Drop hint, shown while the deck has no real works. */
 .artist-library .empty {
     margin: 28px;
     padding: 44px 24px;
@@ -530,6 +579,13 @@ main > .crystal-selector {
     opacity: .55;
 }
 
+/* Single mode: artwork picked for "Remove credit". */
+.crystal-selector button.artwork-card[aria-pressed="true"] {
+    border-color: var(--clr-selected);
+    box-shadow: 0 0 0 1px var(--clr-selected), 0 0 24px rgba(242, 193, 78, .45);
+    animation-play-state: paused;
+}
+
 .crystal-selector .artwork-card .artwork-caption {
     display: block;
     padding: 6px 3px 3px;
@@ -556,7 +612,8 @@ main > .crystal-selector {
 }
 
 .crystal-selector .orb-stage.can-return::after {
-    content: "Drop here to remove from the gallery";
+    /* Set by the projector: "remove" in multi mode, "credit to …" in single mode. */
+    content: attr(data-drop-label);
     position: absolute;
     z-index: 5;
     top: 12px;

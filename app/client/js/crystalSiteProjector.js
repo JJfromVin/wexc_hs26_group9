@@ -98,7 +98,8 @@ export const CrystalSiteProjector = siteController => {
         library.element.addEventListener('dragover', event => {
             if (!acceptsArtwork(event)) return;
             event.preventDefault();
-            event.dataTransfer.dropEffect = 'copy';
+            // Must match the drag source's effectAllowed, or the drop is refused.
+            event.dataTransfer.dropEffect = selectionMode === 'single' ? 'move' : 'copy';
             library.element.classList.add('is-drop-over');
         });
         library.element.addEventListener('dragleave', event => {
@@ -111,7 +112,11 @@ export const CrystalSiteProjector = siteController => {
             if (!acceptsArtwork(event)) return;
             event.preventDefault();
             const id = event.dataTransfer.getData(ARTWORK_DRAG_TYPE);
-            if (id === String(activeDraggedWork.id)) library.addWork(activeDraggedWork);
+            if (id === String(activeDraggedWork.id)) {
+                // Single mode: dropping a credited artwork into the uncredited list removes its credit.
+                if (selectionMode === 'single') uncreditWork(id);
+                else library.addWork(activeDraggedWork);
+            }
             clearArtworkDrag();
         });
 
@@ -135,6 +140,13 @@ export const CrystalSiteProjector = siteController => {
             event.dataTransfer.effectAllowed = 'move';
             event.dataTransfer.setData(RETURN_DRAG_TYPE, card.dataset.workId);
             card.classList.add('is-returning');
+            // Single mode credits the card to the centred artist; multi mode removes it.
+            const artist = centeredArtist();
+            returnZone.dataset.dropLabel = selectionMode !== 'single'
+                ? 'Drop here to remove from the gallery'
+                : artist
+                    ? `Drop here to credit to ${artist.displayedAs}`
+                    : 'Choose an artist in the crystal ball first';
             returnZone.classList.add('can-return');
         });
         library.element.addEventListener('dragend', () => {
@@ -161,10 +173,241 @@ export const CrystalSiteProjector = siteController => {
             if (!acceptsReturn(event)) return;
             event.preventDefault();
             const id = event.dataTransfer.getData(RETURN_DRAG_TYPE);
-            if (id === returningCard.dataset.workId) library.removeWork(id);
+            if (id === returningCard.dataset.workId) {
+                if (selectionMode === 'single') creditWork(id);
+                else library.removeWork(id);
+            }
             library.element.dataset.suppressClickUntil = String(performance.now() + 250);
             clearReturnDrag();
         });
+
+        // ---------- Single mode: credit uncredited artworks to an artist ----------
+        // The gallery lists every artwork without an artist_artwork relation.
+        // A card is credited to the artist in the middle of the ball, either by
+        // dragging it onto the ball or by drawing it and pressing the credit button.
+
+        const toWork = artwork => ({
+            id: artwork.id,
+            title: artwork.displayedAs,
+            src: artwork.pictureUrl === 'https://_' ? '' : artwork.pictureUrl,
+            alt: artwork.displayedAs
+        });
+
+        const centeredArtist = () => artists.get(centeredArtistId);
+
+        const CREDIT_HINT = 'To credit: draw a card, centre an artist in the ball, then press Credit ' +
+            '(or drag the card onto the ball). To remove a credit: pick an artwork floating ' +
+            'around the ball, then press Remove credit (or drag it into this list).';
+
+        const creditButton = document.createElement('button');
+        creditButton.type = 'button';
+        creditButton.className = 'credit-button';
+
+        const uncreditButton = document.createElement('button');
+        uncreditButton.type = 'button';
+        uncreditButton.className = 'credit-button';
+
+        const creditHint = document.createElement('p');
+        creditHint.className = 'credit-hint';
+
+        let drawnWork = null;            // gallery card picked for crediting
+        let pickedCreditedWork = null;   // floating artwork picked for removing its credit
+        let galleryRequestId = 0;
+
+        const updateCreditButton = () => {
+            const artist = centeredArtist();
+            creditButton.textContent = artist ? `Credit to ${artist.displayedAs}` : 'Credit to an artist';
+            creditButton.disabled = !drawnWork || !artist;
+            uncreditButton.textContent = pickedCreditedWork
+                ? `Remove credit: ${pickedCreditedWork.title}`
+                : 'Remove credit';
+            uncreditButton.disabled = !pickedCreditedWork;
+            // One button at a time: "Remove credit" while a floating artwork is picked,
+            // otherwise "Credit to …".
+            uncreditButton.hidden = !pickedCreditedWork;
+            creditButton.hidden = Boolean(pickedCreditedWork);
+        };
+
+        // Clicking a floating artwork picks it (or unpicks it when clicked again).
+        // Only one pick is active at a time: a gallery card to credit OR a
+        // floating artwork to remove the credit from. Picking one clears the other.
+        const clearOrbitPick = () => {
+            pickedCreditedWork = null;
+            artworkOrbit.querySelectorAll('.artwork-card[aria-pressed="true"]')
+                .forEach(card => card.setAttribute('aria-pressed', 'false'));
+        };
+
+        const clearGalleryPick = () => {
+            drawnWork = null;
+            library.clearDrawn();
+        };
+
+        const pickCreditedWork = (work, card) => {
+            const picking = pickedCreditedWork?.id !== work.id;
+            clearOrbitPick();
+            if (picking) {
+                clearGalleryPick();
+                pickedCreditedWork = work;
+                card.setAttribute('aria-pressed', 'true');
+            }
+            updateCreditButton();
+            library.announce(picking
+                ? `${work.title} picked. Press Remove credit to remove it from the artist.`
+                : `${work.title} unpicked.`);
+        };
+
+        const loadArtworkData = () => Promise.all([
+            siteController.getRelationService(ARTIST_ARTWORK).getAll(),
+            siteController.getEntityService(ARTWORK).getAll()
+        ]);
+
+        // Shows the uncredited artworks (single mode) or the collection (multi mode).
+        const refreshGallery = async () => {
+            const requestId = ++galleryRequestId;
+            drawnWork = null;
+
+            if (selectionMode !== 'single') {
+                library.actions.replaceChildren();
+                library.showCollection();
+                return;
+            }
+
+            try {
+                const [relations, artworks] = await loadArtworkData();
+                if (requestId !== galleryRequestId) return;
+
+                const credited = new Set(relations.map(relation => relation.artworkId));
+                library.showDeck({
+                    name: 'Uncredited artworks',
+                    description: 'not credited to any artist yet',
+                    emptyMessage: 'Every artwork is credited to an artist.',
+                    cardHint: 'To credit it, drag it onto the crystal ball. ' +
+                        'The artist in the middle of the ball gets the credit.',
+                    works: artworks.filter(artwork => !credited.has(artwork.id)).map(toWork)
+                });
+                creditHint.textContent = CREDIT_HINT;
+                // Only insert once, so a focused credit button keeps its focus.
+                if (!library.actions.contains(creditButton)) {
+                    library.actions.replaceChildren(creditButton, uncreditButton, creditHint);
+                }
+                updateCreditButton();
+            } catch (error) {
+                if (requestId !== galleryRequestId) return;
+                console.error("Uncredited artworks could not be loaded:", error);
+                library.actions.replaceChildren();
+                library.showDeck({
+                    name: 'Uncredited artworks',
+                    works: [],
+                    emptyMessage: 'Uncredited artworks could not be loaded.'
+                });
+            }
+        };
+
+        const creditWork = async workId => {
+            const artist = centeredArtist();
+            if (!artist) {
+                library.announce('Choose an artist in the crystal ball first.');
+                return false;
+            }
+
+            try {
+                const [relations, artworks] = await loadArtworkData();
+                const artwork = artworks.find(candidate => String(candidate.id) === String(workId));
+                if (!artwork) return false;
+
+                if (relations.some(relation => relation.artworkId === artwork.id)) {
+                    await refreshGallery();
+                    library.announce(`${artwork.displayedAs} is already credited.`);
+                    return false;
+                }
+
+                await siteController.getRelationService(ARTIST_ARTWORK)
+                    .add({artistId: artist.id, artworkId: artwork.id});
+
+                await refreshGallery();
+                showArtworks();
+
+                const message = `${artwork.displayedAs} was credited to ${artist.displayedAs}.`;
+                creditHint.textContent = message;
+                library.announce(message);
+                return true;
+            } catch (error) {
+                console.error("Artwork could not be credited:", error);
+                library.announce('The artwork could not be credited.');
+                return false;
+            }
+        };
+
+        // Removes the credit between an artwork and the selected artist(s) shown around the ball.
+        const uncreditWork = async workId => {
+            const artistIds = new Set(selectedIds);
+            if (artistIds.size === 0) return false;
+
+            try {
+                const [relations, artworks] = await loadArtworkData();
+                const artwork = artworks.find(candidate => String(candidate.id) === String(workId));
+                if (!artwork) return false;
+
+                const credits = relations.filter(relation =>
+                    relation.artworkId === artwork.id && artistIds.has(relation.artistId));
+                if (credits.length === 0) return false;
+
+                // Same approach as the framework's connector (relationController.removeByIndex):
+                // relation ids are not reliably unique (workbench-added rows all use "_"),
+                // so remove the exact rows from the relation table instead of by id.
+                credits.forEach(credit => relations.splice(relations.indexOf(credit), 1));
+
+                const names = credits
+                    .map(credit => artists.get(credit.artistId)?.displayedAs)
+                    .filter(Boolean)
+                    .join(', ');
+                const stillCredited = relations.some(relation => relation.artworkId === artwork.id);
+
+                pickedCreditedWork = null;
+                await refreshGallery();
+                showArtworks();
+
+                const message = `${artwork.displayedAs} is no longer credited to ${names || 'this artist'}.` +
+                    (stillCredited ? ' It is still credited to another artist.' : '');
+                creditHint.textContent = message;
+                library.announce(message);
+                return true;
+            } catch (error) {
+                console.error("Credit could not be removed:", error);
+                library.announce('The credit could not be removed.');
+                return false;
+            }
+        };
+
+        uncreditButton.onclick = async () => {
+            if (!pickedCreditedWork) return;
+            const id = String(pickedCreditedWork.id);
+            await uncreditWork(id);
+            // Focus the artwork's card in the uncredited list, if it landed there.
+            const heading = library.element.querySelector('h2');
+            heading.tabIndex = -1;
+            const card = [...library.element.querySelectorAll('.tarot-card')]
+                .find(candidate => candidate.dataset.workId === id);
+            (card ?? heading).focus({preventScroll: true});
+        };
+
+        // Drawing (clicking / Enter on) a card picks it for the credit button.
+        library.element.addEventListener('artworkselect', event => {
+            if (selectionMode !== 'single') return;
+            clearOrbitPick();
+            drawnWork = event.detail.work;
+            updateCreditButton();
+        });
+
+        creditButton.onclick = async () => {
+            if (!drawnWork) return;
+            await creditWork(drawnWork.id);
+            // The credited card is gone and the button is disabled: move focus into the deck.
+            const heading = library.element.querySelector('h2');
+            heading.tabIndex = -1;
+            (library.element.querySelector('.tarot-card[draggable="true"]') ?? heading)
+                .focus({preventScroll: true});
+        };
 
         const showArtworks = async () => {
             const requestId = ++artworkRequestId;
@@ -173,6 +416,8 @@ export const CrystalSiteProjector = siteController => {
 
             artworkOrbit.replaceChildren();
             artworkOrbit.removeAttribute("aria-busy");
+            pickedCreditedWork = null; // the picked card is gone with the old orbit
+            updateCreditButton();
 
             if (artistIds.size === 0) return;
 
@@ -208,27 +453,34 @@ export const CrystalSiteProjector = siteController => {
                     item.style.top = `${50 + Math.sin(angle) * 47}%`;
                     item.style.setProperty("--float-delay", `${index * -0.8}s`);
 
+                    // Multi mode: click or drag into the gallery to collect.
+                    // Single mode: click to pick for "Remove credit", or drag into the
+                    // gallery (the uncredited list) to remove the credit directly.
+                    const collecting = selectionMode === "multi";
                     const card = document.createElement("button");
                     card.type = "button";
                     card.draggable = true;
                     card.className = "artwork-card";
-                    card.title = `${artwork.displayedAs} – drag into the gallery or click to add`;
-                    card.setAttribute('aria-label', `Add ${artwork.displayedAs} to the gallery`);
-                    const work = {
-                        id: artwork.id,
-                        title: artwork.displayedAs,
-                        src: artwork.pictureUrl === 'https://_' ? '' : artwork.pictureUrl,
-                        alt: artwork.displayedAs
-                    };
+                    const work = toWork(artwork);
+
+                    if (collecting) {
+                        card.title = `${artwork.displayedAs} – drag into the gallery or click to add`;
+                        card.setAttribute('aria-label', `Add ${artwork.displayedAs} to the gallery`);
+                    } else {
+                        card.title = `${artwork.displayedAs} – click, then "Remove credit", or drag into the gallery`;
+                        card.setAttribute('aria-label', `${artwork.displayedAs}, credited artwork`);
+                        card.setAttribute('aria-pressed', 'false');
+                    }
+
                     card.onclick = event => {
-                        if (event.detail === 0 || performance.now() >= suppressArtworkClickUntil) {
-                            library.addWork(work);
-                        }
+                        if (event.detail !== 0 && performance.now() < suppressArtworkClickUntil) return;
+                        if (collecting) library.addWork(work);
+                        else pickCreditedWork(work, card);
                     };
                     card.addEventListener('dragstart', event => {
                         if (!event.dataTransfer) return;
                         activeDraggedWork = work;
-                        event.dataTransfer.effectAllowed = 'copy';
+                        event.dataTransfer.effectAllowed = collecting ? 'copy' : 'move';
                         event.dataTransfer.setData(ARTWORK_DRAG_TYPE, String(work.id));
                         event.dataTransfer.setDragImage(card, card.clientWidth / 2, card.clientHeight / 2);
                         card.classList.add('is-dragging');
@@ -339,6 +591,7 @@ export const CrystalSiteProjector = siteController => {
                     ring.focus({preventScroll: true});
                 }
 
+                updateCreditButton();
                 return;
             }
 
@@ -437,6 +690,9 @@ export const CrystalSiteProjector = siteController => {
 
                 (replacement ?? ring).focus({preventScroll: true});
             }
+
+            // The credit button names the artist in the middle of the ball.
+            updateCreditButton();
         };
 
         const moveCenter = direction => {
@@ -553,6 +809,7 @@ export const CrystalSiteProjector = siteController => {
                 }
                 renderArtists();
                 showArtworks();
+                refreshGallery();
             };
         });
         let dragStart = null;
@@ -691,6 +948,14 @@ export const CrystalSiteProjector = siteController => {
         siteController.onEntityAdded(updateArtist);
         siteController.onEntityChanged(updateArtist);
 
+        // Keep the uncredited list current when artworks are added, edited or removed.
+        const refreshOnArtworkChange = ({entityName}) => {
+            if (entityName === ARTWORK && selectionMode === "single") refreshGallery();
+        };
+        siteController.onEntityAdded(refreshOnArtworkChange);
+        siteController.onEntityChanged(refreshOnArtworkChange);
+        siteController.onEntityRemoved(refreshOnArtworkChange);
+
         siteController.onEntityRemoved(({entityName, entity}) => {
             if (entityName !== ARTIST) return;
 
@@ -733,6 +998,7 @@ export const CrystalSiteProjector = siteController => {
                 ring.replaceChildren(message);
             });
 
+        refreshGallery(); // the page starts in single mode: list uncredited artworks
         crystalSection.append(library.element);
         main.prepend(crystalSection);
 

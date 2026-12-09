@@ -96,15 +96,23 @@ export function createArtistLibrary() {
         <p class="eyebrow">Crystal Ball · Artist library</p>
         <h2 data-library="artist-name"></h2>
         <p class="library-description" data-library="library-description"></p>
+        <div class="library-actions" data-library="actions"></div>
       </div>
       <ul class="deck" data-library="artwork-deck" aria-label="Artworks"></ul>
-      <p class="empty" data-library="empty-message" hidden>Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.</p>
+      <p class="empty" data-library="empty-message" hidden></p>
       <p class="sr-only" data-library="library-status" role="status" aria-live="polite"></p>
     </section>`;
     const element = template.content.firstElementChild;
     let renderVersion = 0;
 
-    /** Public integration point: renderLibrary({id, name, works:[{id,title,src,alt}]}). */
+    const DEFAULT_DESCRIPTION = 'Your collected artworks';
+    const DEFAULT_EMPTY_MESSAGE = 'Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.';
+
+    /**
+     * Public integration point:
+     * renderLibrary({id, name, works:[{id,title,src,alt}], description?, emptyMessage?, cardHint?}).
+     * cardHint is the screen-reader hint on each card (what dragging it does).
+     */
     function renderLibrary(artist) {
         const version = ++renderVersion;
         const works = Array.isArray(artist?.works) ? artist.works : [];
@@ -113,8 +121,11 @@ export function createArtistLibrary() {
         const deck = element.querySelector('[data-library="artwork-deck"]');
         const status = element.querySelector('[data-library="library-status"]');
         element.querySelector('[data-library="artist-name"]').textContent = artist?.name || 'Your artist library';
-        element.querySelector('[data-library="library-description"]').textContent = `${realCount} ${realCount === 1 ? 'work' : 'works'} · Your collected artworks`;
-        element.querySelector('[data-library="empty-message"]').hidden = realCount > 0;
+        element.querySelector('[data-library="library-description"]').textContent =
+            `${realCount} ${realCount === 1 ? 'work' : 'works'} · ${artist?.description ?? DEFAULT_DESCRIPTION}`;
+        const emptyMessage = element.querySelector('[data-library="empty-message"]');
+        emptyMessage.textContent = artist?.emptyMessage ?? DEFAULT_EMPTY_MESSAGE;
+        emptyMessage.hidden = realCount > 0;
         status.textContent = '';
         deck.replaceChildren();
 
@@ -126,7 +137,8 @@ export function createArtistLibrary() {
             const isDemo = work.demoLoading === true;
             // The demo card is permanent: it cannot be dragged back to the ball or deleted.
             card.draggable = !isDemo;
-            if (!isDemo) card.setAttribute('aria-description', 'To remove it, drag it back onto the crystal ball or press Delete.');
+            if (!isDemo) card.setAttribute('aria-description',
+                artist?.cardHint ?? 'To remove it, drag it back onto the crystal ball or press Delete.');
             card.className = 'tarot-card';
             card.dataset.state = 'loading';
             card.dataset.workId = String(work.id ?? index);
@@ -211,11 +223,30 @@ export function createArtistLibrary() {
 
     const collectedWorks = new Map();
 
-    // Collected works first (numbered I, II, III…), then the permanent demo loading card.
-    function renderCollection() {
-        const works = [...collectedWorks.values()];
+    // Renders any deck with the permanent demo loading card at the end,
+    // so the real works keep the numerals I, II, III…
+    function showDeck(deck) {
+        const works = [...(deck.works ?? [])];
         if (SHOW_DEMO_LOADING_CARD) works.push(DEMO_LOADING_WORK);
-        renderLibrary({name: 'Your gallery', works});
+        renderLibrary({...deck, works});
+    }
+
+    // The works collected from the crystal ball (multi mode).
+    function renderCollection() {
+        showDeck({name: 'Your gallery', works: [...collectedWorks.values()]});
+    }
+
+    // Puts any drawn card back into the deck (no card selected).
+    function clearDrawn() {
+        element.querySelectorAll('.tarot-card.is-drawn').forEach(card => {
+            card.classList.remove('is-drawn');
+            card.setAttribute('aria-pressed', 'false');
+        });
+    }
+
+    // Screen-reader announcement (also used by the crystal ball for crediting).
+    function announce(text) {
+        element.querySelector('[data-library="library-status"]').textContent = text;
     }
 
     function addWork(work) {
@@ -259,5 +290,15 @@ export function createArtistLibrary() {
     });
 
     renderCollection();
-    return {element, renderLibrary, addWork, removeWork};
+    return {
+        element,
+        actions: element.querySelector('[data-library="actions"]'),
+        renderLibrary,
+        showDeck,
+        showCollection: renderCollection,
+        addWork,
+        removeWork,
+        clearDrawn,
+        announce
+    };
 }
