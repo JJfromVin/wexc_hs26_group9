@@ -1,10 +1,12 @@
+export { createArtistLibrary }
+
 // DEMO ONLY: the gallery always ends with this card, which stays in its loading state
 // so the loading design can be seen. Set to false to remove it.
 const SHOW_DEMO_LOADING_CARD = true;
 const DEMO_LOADING_WORK = {id: "demo-loading", title: "Altarpiece, No. 1", demoLoading: true};
 
 // Roman numerals always derive from deck order, never from title text or IDs.
-function romanNumeral(number) {
+const romanNumeral = number => {
     const symbols = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
     let result = "";
     for (const [value, symbol] of symbols) {
@@ -14,10 +16,10 @@ function romanNumeral(number) {
         }
     }
     return result;
-}
+};
 
 
-export function createArtistLibrary() {
+const createArtistLibrary = () => {
     const template = document.createElement("template");
     template.innerHTML = `<section class="library artist-library" aria-label="Artist library">
       <div class="atmosphere" aria-hidden="true"></div>
@@ -43,7 +45,7 @@ export function createArtistLibrary() {
     const DEFAULT_DESCRIPTION = "Your collected artworks";
     const DEFAULT_EMPTY_MESSAGE = "Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.";
 
-    function renderLibrary(artist) {
+    const renderLibrary = artist => {
         const version = ++renderVersion;
         const works = Array.isArray(artist?.works) ? artist.works : [];
         // The demo loading card is not a real work: leave it out of the count and the empty check.
@@ -121,7 +123,7 @@ export function createArtistLibrary() {
             image.draggable = false;
             let settled = false;
 
-            function finish(failed) {
+            const finish = failed => {
                 if (settled) return;
                 settled = true;
                 if (version !== renderVersion) return; // Ignore results from an older artist.
@@ -138,14 +140,14 @@ export function createArtistLibrary() {
                     card.setAttribute("aria-label", failed ? `${title}. Artwork image unavailable` : title);
                     front.removeAttribute("aria-hidden");
                 }));
-            }
+            };
 
             image.onload = () => finish(false);
             image.onerror = () => finish(true);
             if (typeof work.src === "string" && work.src.trim()) image.src = work.src;
             else finish(true);
         });
-    }
+    };
 
 
     const collectedWorks = new Map();
@@ -156,31 +158,31 @@ export function createArtistLibrary() {
      * @param deck {name, works:[{id, title, src, alt}], description?, emptyMessage?, cardHint?}
      *             cardHint is the screen-reader hint on each card (what dragging it does).
      */
-    function showDeck(deck) {
+    const showDeck = deck => {
         const works = [...(deck.works ?? [])];
         if (SHOW_DEMO_LOADING_CARD) works.push(DEMO_LOADING_WORK);
         renderLibrary({...deck, works});
-    }
+    };
 
     // The works collected from the crystal ball (DREAM mode, "multi" in the code).
-    function renderCollection() {
+    const renderCollection = () => {
         showDeck({name: "Your gallery", works: [...collectedWorks.values()]});
-    }
+    };
 
     // Puts any drawn card back into the deck (no card selected).
-    function clearDrawn() {
+    const clearDrawn = () => {
         element.querySelectorAll(".tarot-card.is-drawn").forEach(card => {
             card.classList.remove("is-drawn");
             card.setAttribute("aria-pressed", "false");
         });
-    }
+    };
 
     // Screen-reader announcement (also used by the crystal ball for crediting).
-    function announce(text) {
+    const announce = text => {
         screenReaderStatus.textContent = text;
-    }
+    };
 
-    function addWork(work) {
+    const addWork = work => {
         const id = String(work.id);
         if (collectedWorks.has(id)) {
             screenReaderStatus.textContent = `${work.title} is already in your gallery.`;
@@ -190,16 +192,16 @@ export function createArtistLibrary() {
         renderCollection();
         screenReaderStatus.textContent = `${work.title} was added to your gallery.`;
         return true;
-    }
+    };
 
-    function removeWork(id) {
+    const removeWork = id => {
         const work = collectedWorks.get(String(id));
         if (!work) return false;
         collectedWorks.delete(String(id));
         renderCollection();
         screenReaderStatus.textContent = `${work.title} was removed from your gallery.`;
         return true;
-    }
+    };
 
     element.addEventListener("keydown", event => {
         const card = event.target.closest(".tarot-card");
@@ -229,4 +231,4 @@ export function createArtistLibrary() {
         clearDrawn,
         announce
     };
-}
+};
