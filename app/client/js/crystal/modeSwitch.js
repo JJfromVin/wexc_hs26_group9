@@ -2,8 +2,8 @@ import {createClickBlocker} from "./clickBlocker.js";
 
 export { createModeSwitch }
 
-const SWIPE_START_PX  = 8;   // sideways movement before the pointer counts as swiping
-const SWIPE_SWITCH_PX = 30;  // swipe length that switches the mode
+const SWIPE_START_THRESHOLD_PX = 8;   // sideways movement before the pointer counts as swiping
+const SWIPE_PX_TO_SWITCH_MODE  = 30;  // swipe length that switches the mode
 
 /**
  * The BOND/DREAM switch on the stand of the crystal ball.
@@ -37,7 +37,7 @@ const createModeSwitch = (modeRing, onModeChange) => {
         const dy = event.clientY - dragStart.y;
 
         if (!modeRing.classList.contains("is-dragging") &&
-            Math.abs(dx) > SWIPE_START_PX &&
+            Math.abs(dx) > SWIPE_START_THRESHOLD_PX &&
             Math.abs(dx) > Math.abs(dy)) {
             modeRing.classList.add("is-dragging");
             modeRing.setPointerCapture(event.pointerId);   // keep getting moves outside the stand
@@ -59,7 +59,7 @@ const createModeSwitch = (modeRing, onModeChange) => {
         if (!wasDragging) return;
         blockClicks();
 
-        if (event.type === "pointerup" && Math.abs(dx) >= SWIPE_SWITCH_PX) {
+        if (event.type === "pointerup" && Math.abs(dx) >= SWIPE_PX_TO_SWITCH_MODE) {
             const targetMode   = dx > 0 ? "multi" : "single";
             const targetButton = modeRing.querySelector(`[data-mode="${targetMode}"]`);
             if (targetButton.getAttribute("aria-pressed") !== "true") {
