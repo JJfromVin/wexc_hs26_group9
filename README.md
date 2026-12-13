@@ -75,3 +75,34 @@ Where the group added something to one of those files, a comment at the top says
   A cleaner fix would be a relation event in the framework.
 - **Demo card** (`artistLibrary.js`): the gallery ends with a card that stays in its loading
   state, to show the loading design. Set `SHOW_DEMO_LOADING_CARD` to `false` to remove it.
+
+## Lines of code (LOC)
+
+Lines of the group's own code (with comments and blank lines), 4193 in total.
+All numbers, including Dierk's parts, are in `HANDOFF.md`.
+
+| Part | Files | Lines | Share |
+|---|---:|---:|---:|
+| CSS: crystal-ball, artist-library, workbench | 3 | 1786 | 42.6 % |
+| Crystal ball: projector, ring, orbit, BOND/DREAM switch, drag & drop | 8 | 909 | 21.7 % |
+| Rev-up shuffle: spin, sparkles, swipe, helpers | 5 | 719 | 17.1 % |
+| Crediting: credit panel and controller | 2 | 306 | 7.3 % |
+| Artist library and gallery images | 3 | 284 | 6.8 % |
+| App tests | 6 | 189 | 4.5 % |
+
+```
+CSS              ███████████████████████████████████████████  42.6 %
+Crystal ball     ██████████████████████                       21.7 %
+Rev-up shuffle   █████████████████                            17.1 %
+Crediting        ███████                                       7.3 %
+Artist library   ███████                                       6.8 %
+App tests        █████                                         4.5 %
+```
+
+<!--
+Whole project, 6762 lines:
+  Group 9                                      4193 lines   62.0 %
+  Dierk's app template (small additions)       1149 lines   17.0 %
+  Dierk's framework (untouched)                1420 lines   21.0 %
+Counted at commit 4aba765.
+-->
