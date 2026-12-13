@@ -2,4 +2,5 @@
  * Test Suite for all application tests
  */
 
-import "./test/galleryImagesTest.js"
+import "./galleryImagesTest.js"
+import "./artistLibraryTest.js"

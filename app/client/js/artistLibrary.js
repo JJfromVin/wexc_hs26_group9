@@ -1,4 +1,4 @@
-export { createArtistLibrary }
+export { createArtistLibrary, romanNumeral }
 
 // DEMO ONLY: the gallery always ends with this card, which stays in its loading state
 // so the loading design can be seen. Set to false to remove it.
