@@ -47,13 +47,13 @@ export const CrystalSiteProjector = siteController => {
                             <button type="button"
                                     data-mode="single"
                                     aria-pressed="true">
-                                Single
+                                BOND
                             </button>
 
                             <button type="button"
                                     data-mode="multi"
                                     aria-pressed="false">
-                                Multi
+                                DREAM
                             </button>
                         </div>
                     </div>
