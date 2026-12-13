@@ -103,6 +103,12 @@ export function createArtistLibrary() {
       <p class="sr-only" data-library="library-status" role="status" aria-live="polite"></p>
     </section>`;
     const element = template.content.firstElementChild;
+    const modeTitleHeading   = element.querySelector('[data-library="artist-name"]');
+    const artworkCountText      = element.querySelector('[data-library="library-description"]');
+    const creditActionButtons      = element.querySelector('[data-library="actions"]');
+    const cardList           = element.querySelector('[data-library="artwork-deck"]');
+    const emptyDeckMessage   = element.querySelector('[data-library="empty-message"]');
+    const screenReaderStatus = element.querySelector('[data-library="library-status"]');
     let renderVersion = 0;
 
     const DEFAULT_DESCRIPTION = 'Your collected artworks';
@@ -118,16 +124,13 @@ export function createArtistLibrary() {
         const works = Array.isArray(artist?.works) ? artist.works : [];
         // The demo loading card is not a real work: leave it out of the count and the empty check.
         const realCount = works.filter(work => work.demoLoading !== true).length;
-        const deck = element.querySelector('[data-library="artwork-deck"]');
-        const status = element.querySelector('[data-library="library-status"]');
-        element.querySelector('[data-library="artist-name"]').textContent = artist?.name || 'Your artist library';
-        element.querySelector('[data-library="library-description"]').textContent =
+        modeTitleHeading.textContent = artist?.name || 'Your artist library';
+        artworkCountText.textContent =
             `${realCount} ${realCount === 1 ? 'work' : 'works'} · ${artist?.description ?? DEFAULT_DESCRIPTION}`;
-        const emptyMessage = element.querySelector('[data-library="empty-message"]');
-        emptyMessage.textContent = artist?.emptyMessage ?? DEFAULT_EMPTY_MESSAGE;
-        emptyMessage.hidden = realCount > 0;
-        status.textContent = '';
-        deck.replaceChildren();
+        emptyDeckMessage.textContent = artist?.emptyMessage ?? DEFAULT_EMPTY_MESSAGE;
+        emptyDeckMessage.hidden = realCount > 0;
+        screenReaderStatus.textContent = '';
+        cardList.replaceChildren();
 
         works.forEach((work, index) => {
             const title = String(work.title || 'Untitled');
@@ -167,17 +170,17 @@ export function createArtistLibrary() {
             card.querySelector('.card-title-text').textContent = title;
             card.title = title;
             li.append(card);
-            deck.append(li);
+            cardList.append(li);
 
             card.addEventListener('click', event => {
                 if (event.detail > 0 && performance.now() < Number(element.dataset.suppressClickUntil || 0)) return;
                 if (card.dataset.state === 'loading') return;
-                deck.querySelectorAll('.tarot-card').forEach(other => {
+                cardList.querySelectorAll('.tarot-card').forEach(other => {
                     const drawn = other === card;
                     other.classList.toggle('is-drawn', drawn);
                     other.setAttribute('aria-pressed', String(drawn));
                 });
-                status.textContent = `Drawn: ${title}`;
+                screenReaderStatus.textContent = `Drawn: ${title}`;
                 // Optional consumer hook; this component does not navigate or mutate data.
                 card.dispatchEvent(new CustomEvent('artworkselect', {
                     bubbles: true,
@@ -246,19 +249,18 @@ export function createArtistLibrary() {
 
     // Screen-reader announcement (also used by the crystal ball for crediting).
     function announce(text) {
-        element.querySelector('[data-library="library-status"]').textContent = text;
+        screenReaderStatus.textContent = text;
     }
 
     function addWork(work) {
         const id = String(work.id);
-        const status = element.querySelector('[data-library="library-status"]');
         if (collectedWorks.has(id)) {
-            status.textContent = `${work.title} is already in your gallery.`;
+            screenReaderStatus.textContent = `${work.title} is already in your gallery.`;
             return false;
         }
         collectedWorks.set(id, {...work});
         renderCollection();
-        status.textContent = `${work.title} was added to your gallery.`;
+        screenReaderStatus.textContent = `${work.title} was added to your gallery.`;
         return true;
     }
 
@@ -267,8 +269,7 @@ export function createArtistLibrary() {
         if (!work) return false;
         collectedWorks.delete(String(id));
         renderCollection();
-        element.querySelector('[data-library="library-status"]').textContent =
-            `${work.title} was removed from your gallery.`;
+        screenReaderStatus.textContent = `${work.title} was removed from your gallery.`;
         return true;
     }
 
@@ -283,16 +284,15 @@ export function createArtistLibrary() {
         const next = remaining[Math.min(index, remaining.length - 1)];
         if (next) next.focus({preventScroll: true});
         else {
-            const heading = element.querySelector('[data-library="artist-name"]');
-            heading.tabIndex = -1;
-            heading.focus({preventScroll: true});
+            modeTitleHeading.tabIndex = -1;
+            modeTitleHeading.focus({preventScroll: true});
         }
     });
 
     renderCollection();
     return {
         element,
-        actions: element.querySelector('[data-library="actions"]'),
+        actions: creditActionButtons,
         renderLibrary,
         showDeck,
         showCollection: renderCollection,
