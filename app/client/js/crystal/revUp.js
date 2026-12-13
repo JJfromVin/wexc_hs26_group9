@@ -7,6 +7,8 @@
 
 import {createSwipeDetector} from "./swipeDetector.js";
 import {createSparkles}      from "./sparkles.js";
+import {mod, clamp, lerp, smoothstep, interpolate, pickRandom} from "./mathHelpers.js";
+import {scramble, decode}    from "./textScramble.js";
 
 export { createRevUp }
 
@@ -45,38 +47,8 @@ const CONFIG = {
 const NAME_SCALE = [1, 0.84, 0.55, 0.3];
 const NAME_OPACITY = [1, 0.78, 0.3, 0];
 const NAME_OPACITY_WILD = [0.9, 0.75, 0.5, 0];
-const GLYPHS = "✦✧⋆☾◇◈∴ΔΣΩΞψ*+ABCDEFGHKMNRSTVXZ";
 const LAYER_SIZE = 340;     // coordinate system of the effect layer
 const FLYING_NAME_COUNT = 7;
-
-// remainder that is never negative: mod(-1, 7) = 6, while -1 % 7 = -1
-const mod = (value, count) => ((value % count) + count) % count;
-// keeps value between min and max
-const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-// the point at fraction (0..1) of the way from "from" to "to"
-const lerp = (from, to, fraction) => from + (to - from) * fraction;
-// 0 below start, 1 above end, a soft S-curve in between
-const smoothstep = (start, end, value) => {
-    const fraction = clamp((value - start) / (end - start), 0, 1);
-    return fraction * fraction * (3 - 2 * fraction);
-};
-// value at a fractional position of the list, e.g. 1.5 = halfway between values[1] and values[2]
-const interpolate = (values, at) => {
-    const i = Math.min(Math.floor(at), values.length - 2);
-    return lerp(values[i], values[i + 1], clamp(at - i, 0, 1));
-};
-const pickRandom = values => values[Math.floor(Math.random() * values.length)];
-const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-// replaces each letter with a random glyph, with the given chance (0..1)
-const scramble = (text, chance) =>
-    [...text].map(ch => ch !== " " && Math.random() < chance ? randomGlyph() : ch).join("");
-// shows the text from the left up to progress (0..1), random glyphs after that
-const decode = (text, progress) => {
-    const textLength = text.length;
-    return [...text]
-        .map((ch, i) => (i / textLength < progress || ch === " ") ? ch : randomGlyph())
-        .join("");
-};
 
 /**
  * @param ballElement   the .orb element: gets the swipes and shows the effects

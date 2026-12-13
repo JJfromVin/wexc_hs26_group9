@@ -5,3 +5,5 @@
 import "./galleryImagesTest.js"
 import "./artistLibraryTest.js"
 import "./creditControllerTest.js"
+import "./mathHelpersTest.js"
+import "./textScrambleTest.js"
