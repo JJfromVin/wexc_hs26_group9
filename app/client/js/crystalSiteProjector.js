@@ -1,7 +1,7 @@
 import {createArtistLibrary} from "./artistLibrary.js";
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
-import {ARTIST, ARTWORK} from "./appTypes.js";
+import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
 import {createRevUp} from "./crystal/revUp.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
 import {createDropZone} from "./crystal/dropZone.js";
@@ -341,6 +341,18 @@ const CrystalSiteProjector = siteController => {
         siteController.onEntityAdded(refreshOnArtworkChange);
         siteController.onEntityChanged(refreshOnArtworkChange);
         siteController.onEntityRemoved(refreshOnArtworkChange);
+
+        // Credits changed in the workbench form (connector drops) send no event: catch the drop
+        // here, so the ball and the gallery show the change too.
+        main.addEventListener("drop", event => {
+            const connector = event.target.closest?.(".dropzone");
+            if (!connector?.querySelector(`#${ARTIST_ARTWORK}_connector_list`)) return;
+            // the connector changes the relation asynchronously: wait until it is done
+            setTimeout(() => {
+                showArtworks();
+                if (selectionMode === "single") refreshGallery();
+            });
+        });
 
         siteController.onEntityRemoved(({entityName, entity}) => {
             if (entityName !== ARTIST) return;
