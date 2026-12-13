@@ -112,11 +112,6 @@ export function createArtistLibrary() {
     const DEFAULT_DESCRIPTION = "Your collected artworks";
     const DEFAULT_EMPTY_MESSAGE = "Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.";
 
-    /**
-     * Public integration point:
-     * renderLibrary({id, name, works:[{id,title,src,alt}], description?, emptyMessage?, cardHint?}).
-     * cardHint is the screen-reader hint on each card (what dragging it does).
-     */
     function renderLibrary(artist) {
         const version = ++renderVersion;
         const works = Array.isArray(artist?.works) ? artist.works : [];
@@ -136,7 +131,7 @@ export function createArtistLibrary() {
             const card = document.createElement("button");
             card.type = "button";
             const isDemo = work.demoLoading === true;
-            // The demo card is permanent: it cannot be dragged back to the ball or deleted.
+            // The demo card is permanent: it cannot be dragged or deleted.
             card.draggable = !isDemo;
             if (!isDemo) card.setAttribute("aria-description",
                 artist?.cardHint ?? "To remove it, drag it back onto the crystal ball or press Delete.");
@@ -179,14 +174,14 @@ export function createArtistLibrary() {
                     other.setAttribute("aria-pressed", String(drawn));
                 });
                 screenReaderStatus.textContent = `Drawn: ${title}`;
-                // Optional consumer hook; this component does not navigate or mutate data.
+                // Tells the crystal ball which card was drawn; the library itself changes no data.
                 card.dispatchEvent(new CustomEvent("artworkselect", {
                     bubbles: true,
                     detail: {artistId: artist.id, work}
                 }));
             });
 
-            // Permanently visible loading example. No request is started for this card.
+            // The demo card loads no image.
             if (isDemo) return;
 
             const image = new Image();
@@ -224,15 +219,19 @@ export function createArtistLibrary() {
 
     const collectedWorks = new Map();
 
-    // Renders any deck with the permanent demo loading card at the end,
-    // so the real works keep the numerals I, II, III…
+    /**
+     * Renders a deck of cards, with the permanent demo loading card at the end,
+     * so the real works keep the numerals I, II, III…
+     * @param deck {name, works:[{id, title, src, alt}], description?, emptyMessage?, cardHint?}
+     *             cardHint is the screen-reader hint on each card (what dragging it does).
+     */
     function showDeck(deck) {
         const works = [...(deck.works ?? [])];
         if (SHOW_DEMO_LOADING_CARD) works.push(DEMO_LOADING_WORK);
         renderLibrary({...deck, works});
     }
 
-    // The works collected from the crystal ball (multi mode).
+    // The works collected from the crystal ball (DREAM mode, "multi" in the code).
     function renderCollection() {
         showDeck({name: "Your gallery", works: [...collectedWorks.values()]});
     }
