@@ -7,6 +7,7 @@ import {PSEUDO_URL} from "./Constants.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
 import {createDropZone} from "./crystal/dropZone.js";
 import {createModeSwitch} from "./crystal/modeSwitch.js";
+import {createArtistRing} from "./crystal/artistRing.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -74,7 +75,6 @@ export const CrystalSiteProjector = siteController => {
 
         let selectedArtistId = null;
 
-        let centeredArtistId = null;
 
         let selectionMode = "single";
         let loading = true;
@@ -166,7 +166,7 @@ export const CrystalSiteProjector = siteController => {
             alt: artwork.displayedAs
         });
 
-        const centeredArtist = () => artists.get(centeredArtistId);
+        const centeredArtist = () => artists.get(artistRing.getCenteredId());
 
         const CREDIT_HINT = 'To credit: draw a card, centre an artist in the ball, then press Credit ' +
             '(or drag the card onto the ball). To remove a credit: pick an artwork floating ' +
@@ -514,19 +514,6 @@ export const CrystalSiteProjector = siteController => {
             });
         };
 
-        // Hold select: keeping the pointer pressed for 0.5s selects.
-        // A short click/browsing only centres.
-        const HOLD_MS = 500;
-        let holdTimer = null;
-        let holdFired = false;
-
-        const cancelHold = () => {
-            clearTimeout(holdTimer);
-            holdTimer = null;
-            ring.querySelectorAll(".dwelling")
-                .forEach(b => b.classList.remove("dwelling"));
-        };
-
         // select if not selected, otherwise deselect
         const toggleArtist = artist => {
             if (!selectedIds.has(artist.id)) {
@@ -536,223 +523,19 @@ export const CrystalSiteProjector = siteController => {
 
             selectedIds.delete(artist.id);
             if (selectedArtistId === artist.id) selectedArtistId = null;
-            renderArtists();
+            artistRing.render();
             showArtworks();
         };
 
-        const renderArtists = () => {
-            const activeElement = document.activeElement;
-            const focusedButtonId = ring.contains(activeElement)
-                ? activeElement.dataset.artistId
-                : undefined;
-
-            ring.replaceChildren();
-
-            if (artists.size === 0) {
-                const message = document.createElement("li");
-                message.className = "placeholder";
-                message.textContent = loading
-                    ? "Loading artists …"
-                    : "No artists available.";
-
-                ring.append(message);
-
-                if (focusedButtonId !== undefined) {
-                    ring.focus({preventScroll: true});
-                }
-
-                updateCreditButton();
-                return;
-            }
-
-            const artistList = [...artists.values()];
-
-            let centerIndex = artistList.findIndex(
-                artist => artist.id === centeredArtistId
-            );
-
-            if (centerIndex < 0) {
-                centerIndex = 0;
-                centeredArtistId = artistList[0].id;
-            }
-
-            const visibleCount = Math.min(5, artistList.length);
-            const middle = Math.floor(visibleCount / 2);
-
-            const visibleArtists = Array.from(
-                {length: visibleCount},
-                (_, position) => {
-                    const offset = position - middle;
-                    const index =
-                        (centerIndex + offset + artistList.length)
-                        % artistList.length;
-
-                    return {
-                        artist: artistList[index],
-                        distance: Math.abs(offset)
-                    };
-                }
-            );
-
-            visibleArtists.forEach(({artist, distance}) => {
-                const item = document.createElement("li");
-                item.className = "data-item";
-
-                item.classList.add(
-                    distance === 0
-                        ? "focused"
-                        : distance === 1
-                            ? "adjacent"
-                            : "distant"
-                );
-
-                const button = document.createElement("button");
-                button.type = "button";
-                button.textContent = artist.displayedAs;
-                button.dataset.artistId = String(artist.id);
-
-                button.setAttribute(
-                    "aria-pressed",
-                    String(selectedIds.has(artist.id))
-                );
-
-                button.onpointerdown = event => {
-                    if (!event.isPrimary || event.button !== 0) return;
-                    if (rev.isBusy()) return;
-
-                    cancelHold();
-                    holdFired = false;
-
-                    if (artist.id !== centeredArtistId) {
-                        // other names: centre instantly, no hold bar
-                        ring.dataset.dir = "";
-                        centeredArtistId = artist.id;
-                        renderArtists();
-                        return;
-                    }
-
-                    button.classList.add("dwelling");
-
-                    holdTimer = setTimeout(() => {
-                        holdTimer = null;
-                        holdFired = true;
-                        toggleArtist(artist);
-                    }, HOLD_MS);
-                };
-
-                button.onpointerup = button.onpointerleave =
-                    button.onpointercancel = cancelHold;
-
-                // short clicks never (de)select; only holding does
-                button.onclick = () => {
-                    holdFired = false;
-                };
-
-                item.append(button);
-                ring.append(item);
-            });
-
-            if (focusedButtonId !== undefined) {
-                const replacement = [...ring.querySelectorAll("button")]
-                    .find(button =>
-                        button.dataset.artistId === focusedButtonId
-                    );
-
-                (replacement ?? ring).focus({preventScroll: true});
-            }
-
-            // The credit button names the artist in the middle of the ball.
-            updateCreditButton();
-        };
-
-        const moveCenter = direction => {
-            const artistList = [...artists.values()];
-            if (artistList.length < 2) return;
-
-            const currentIndex = artistList.findIndex(
-                artist => artist.id === centeredArtistId
-            );
-
-            const startIndex = Math.max(0, currentIndex);
-            const nextIndex =
-                (startIndex + direction + artistList.length)
-                % artistList.length;
-
-            centeredArtistId = artistList[nextIndex].id;
-            ring.dataset.dir = direction > 0 ? "down" : "up";
-            renderArtists();
-        };
-
-        let accumulatedDelta = 0;
-        let previousWheelTime = 0;
-        let previousMoveTime = -Infinity;
-
-        orb.addEventListener("wheel", event => {
-
-            if (
-                event.ctrlKey ||
-                Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
-                event.deltaY === 0 ||
-                artists.size < 2
-            ) {
-                return;
-            }
-
-            event.preventDefault();
-            if (rev.isBusy()) return;
-
-            const now = performance.now();
-
-            const unit = event.deltaMode === 1
-                ? 16
-                : event.deltaMode === 2
-                    ? orb.clientHeight
-                    : 1;
-
-            const delta = event.deltaY * unit;
-
-            if (
-                now - previousWheelTime > 200 ||
-                Math.sign(delta) !== Math.sign(accumulatedDelta)
-            ) {
-                accumulatedDelta = 0;
-            }
-
-            previousWheelTime = now;
-            accumulatedDelta += delta;
-
-            if (
-                Math.abs(accumulatedDelta) >= 40 &&
-                now - previousMoveTime >= 120
-            ) {
-                moveCenter(Math.sign(accumulatedDelta));
-                accumulatedDelta = 0;
-                previousMoveTime = now;
-            }
-        }, {passive: false});
-
-        ring.addEventListener("keydown", event => {
-            if (rev.handleKey(event)) return;
-
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                if (rev.isBusy()) return;
-                ring.focus({preventScroll: true});
-
-                moveCenter(event.key === "ArrowDown" ? 1 : -1);
-                return;
-            }
-
-            if (
-                event.target === ring &&
-                (event.key === "Enter" || event.key === " ")
-            ) {
-                event.preventDefault();
-                if (rev.isBusy()) return;
-
-                const artist = artists.get(centeredArtistId);
-                if (artist) toggleArtist(artist);
-            }
+        // The artist names in the ball, see crystal/artistRing.js.
+        const artistRing = createArtistRing(ring, orb, {
+            getArtists:   () => [...artists.values()],
+            isSelected:   id => selectedIds.has(id),
+            isLoading:    () => loading,
+            isBusy:       () => rev.isBusy(),
+            interceptKey: event => rev.handleKey(event),   // the rev-up gets ArrowLeft/Right and Escape first
+            onToggle:     toggleArtist,
+            onRender:     updateCreditButton                // the credit button names the centred artist
         });
 
         // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.
@@ -771,7 +554,7 @@ export const CrystalSiteProjector = siteController => {
                     selectArtist(artists.get(keepId));
                 }
             }
-            renderArtists();
+            artistRing.render();
             showArtworks();
             refreshGallery();
         });
@@ -783,15 +566,11 @@ export const CrystalSiteProjector = siteController => {
             ring,
             selector: crystalSection,
             getList: () => [...artists.values()],
-            getAnchorId: () => centeredArtistId,
+            getAnchorId: () => artistRing.getCenteredId(),
             isExcluded: id => selectedIds.has(id),
             getArtist: id => artists.get(id),
-            onLanded: artist => {
-                centeredArtistId = artist.id;
-                ring.dataset.dir = "";
-                renderArtists();
-            },
-            onDragStart: cancelHold
+            onLanded: artist => artistRing.centerOn(artist.id),
+            onDragStart: () => artistRing.cancelHold()
         });
 
         // Allow artwork cards to be dragged; keep artist text and other elements protected.
@@ -806,7 +585,7 @@ export const CrystalSiteProjector = siteController => {
                 artists.set(entity.id, entity);
 
                 selectedArtistId = entity.id;
-                centeredArtistId = entity.id;
+                artistRing.setCenteredId(entity.id);
 
                 if (selectionMode === "single") {
                     selectedIds.clear();
@@ -821,7 +600,7 @@ export const CrystalSiteProjector = siteController => {
                 }
             }
 
-            renderArtists();
+            artistRing.render();
             showArtworks();
         });
 
@@ -829,7 +608,7 @@ export const CrystalSiteProjector = siteController => {
             if (entityName !== ARTIST) return;
 
             artists.set(entity.id, entity);
-            renderArtists();
+            artistRing.render();
         };
 
         siteController.onEntityAdded(updateArtist);
@@ -853,10 +632,10 @@ export const CrystalSiteProjector = siteController => {
                 selectedArtistId = null;
             }
 
-            if (centeredArtistId === entity.id) {
-                centeredArtistId = null;
+            if (artistRing.getCenteredId() === entity.id) {
+                artistRing.setCenteredId(null);
             }
-            renderArtists();
+            artistRing.render();
             showArtworks();
         });
 
@@ -867,7 +646,7 @@ export const CrystalSiteProjector = siteController => {
                 });
 
                 loading = false;
-                renderArtists();
+                artistRing.render();
             })
             .catch(error => {
                 loading = false;
