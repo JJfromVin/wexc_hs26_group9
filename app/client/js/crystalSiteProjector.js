@@ -2,16 +2,16 @@ import {createArtistLibrary} from "./artistLibrary.js";
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
-import {createRevUp} from "./crystal/revUp.js";
-import {createClickBlocker} from "./crystal/clickBlocker.js";
-import {createDropZone} from "./crystal/dropZone.js";
-import {createModeSwitch} from "./crystal/modeSwitch.js";
-import {createArtistRing} from "./crystal/artistRing.js";
-import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
-import {CreditController} from "./crystal/creditController.js";
-import {createCreditPanel} from "./crystal/creditPanel.js";
-import {artworkToCard} from "./crystal/artworkToCard.js";
-import {BOND, DREAM} from "./crystal/modes.js";
+import {createRevUp} from "./crystal/revUp/revUp.js";
+import {createClickBlocker} from "./crystal/util/clickBlocker.js";
+import {createDropZone} from "./crystal/util/dropZone.js";
+import {createModeSwitch} from "./crystal/ball/modeSwitch.js";
+import {createArtistRing} from "./crystal/ball/artistRing.js";
+import {createArtworkOrbit} from "./crystal/ball/artworkOrbit.js";
+import {CreditController} from "./crystal/credit/creditController.js";
+import {createCreditPanel} from "./crystal/credit/creditPanel.js";
+import {artworkToCard} from "./crystal/ball/artworkToCard.js";
+import {BOND, DREAM} from "./crystal/ball/modes.js";
 
 export {CrystalSiteProjector};
 
@@ -87,7 +87,7 @@ const CrystalSiteProjector = siteController => {
 
         // ---------- Data ----------
 
-        // Reads and writes the credits, see crystal/creditController.js.
+        // Reads and writes the credits, see crystal/credit/creditController.js.
         const creditController = CreditController(siteController);
 
         // ---------- Actions, used by the parts below ----------
@@ -229,7 +229,7 @@ const CrystalSiteProjector = siteController => {
 
         // ---------- The parts of the crystal ball ----------
 
-        // The artwork cards floating around the ball, see crystal/artworkOrbit.js.
+        // The artwork cards floating around the ball, see crystal/ball/artworkOrbit.js.
         const artworkOrbit = createArtworkOrbit(crystalSection.querySelector(".artwork-orbit"), {
             dragType:    ARTWORK_DRAG_TYPE,
             onCardClick: (work, collecting) =>
@@ -241,7 +241,7 @@ const CrystalSiteProjector = siteController => {
             onDragEnd:   clearArtworkDrag
         });
 
-        // Crediting in BOND mode, see crystal/creditPanel.js.
+        // Crediting in BOND mode, see crystal/credit/creditPanel.js.
         const creditPanel = createCreditPanel({
             library,
             creditController,
@@ -253,7 +253,7 @@ const CrystalSiteProjector = siteController => {
             onCreditsChanged:     () => showArtworks()
         });
 
-        // The artist names in the ball, see crystal/artistRing.js.
+        // The artist names in the ball, see crystal/ball/artistRing.js.
         const artistRing = createArtistRing(ring, orb, {
             getArtists:   () => [...artists.values()],
             isSelected:   id => selectedIds.has(id),
@@ -278,7 +278,7 @@ const CrystalSiteProjector = siteController => {
             onDragStart:   () => artistRing.cancelHold()
         });
 
-        // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.
+        // BOND/DREAM: the switch itself lives in crystal/ball/modeSwitch.js.
         // Both directions redraw; switching to BOND also trims the selection to one artist.
         createModeSwitch(modeSwitchElement, mode => {
             selectionMode = mode;

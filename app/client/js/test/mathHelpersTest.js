@@ -1,5 +1,5 @@
 import {test}                                         from "../../../../framework/client/js/util/test.js";
-import {mod, clamp, lerp, smoothstep, interpolate, pickRandom} from "../crystal/mathHelpers.js";
+import {mod, clamp, lerp, smoothstep, interpolate, pickRandom} from "../crystal/revUp/mathHelpers.js";
 
 test("mathHelpers: mod")(assert => {
     assert.is(mod(3, 7),   3, "positive values stay");

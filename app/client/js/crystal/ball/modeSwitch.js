@@ -1,4 +1,4 @@
-import {createClickBlocker} from "./clickBlocker.js";
+import {createClickBlocker} from "../util/clickBlocker.js";
 import {BOND, DREAM} from "./modes.js";
 
 export { createModeSwitch }

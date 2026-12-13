@@ -38,15 +38,26 @@ app/client/
    ├─ artistLibrary.js        the gallery: tarot cards, numbered with Roman numerals
    ├─ galleryImages.js        adds the pictures of img/gallery.json as artworks
    ├─ crystal/
-   │  ├─ artistRing.js        the artist names in the ball: browse, centre, select
-   │  ├─ modeSwitch.js        the BOND/DREAM switch on the stand
-   │  ├─ artworkOrbit.js      the artwork cards floating around the ball
-   │  ├─ revUp.js             the shuffle: the ring spins and lands on a random artist
-   │  ├─ creditPanel.js       BOND: the uncredited list and the Credit / Remove credit buttons
-   │  ├─ creditController.js  BOND, data only: reads and writes the artist_artwork relation
-   │  ├─ artworkToCard.js     turns an artwork entity into what a card shows
-   │  ├─ dropZone.js          makes an element accept one kind of drag
-   │  └─ clickBlocker.js      ignores the click a browser fires right after a drag
+   │  ├─ ball/                what is in and around the ball
+   │  │  ├─ artistRing.js        the artist names in the ball: browse, centre, select
+   │  │  ├─ artworkOrbit.js      the artwork cards floating around the ball
+   │  │  ├─ artworkToCard.js     turns an artwork entity into what a card shows
+   │  │  ├─ modeSwitch.js        the BOND/DREAM switch on the stand
+   │  │  └─ modes.js             the two mode names, BOND and DREAM
+   │  ├─ credit/              crediting in BOND mode
+   │  │  ├─ creditPanel.js       the uncredited list and the Credit / Remove credit buttons
+   │  │  └─ creditController.js  data only: reads and writes the artist_artwork relation
+   │  ├─ revUp/               the shuffle: the ring spins and lands on a random artist
+   │  │  ├─ revUp.js             the logic: energy, physics, landing, keys
+   │  │  ├─ ballEffects.js       the look: mist, swirl, glow, shake, flash
+   │  │  ├─ flyingNames.js       the names flying through the ball
+   │  │  ├─ sparkles.js          the little stars on the canvas
+   │  │  ├─ swipeDetector.js     recognises sideways swipes over the ball
+   │  │  ├─ textScramble.js      letters to glyphs and back
+   │  │  └─ mathHelpers.js       clamp, lerp, smoothstep …
+   │  └─ util/                small helpers used by several parts
+   │     ├─ dropZone.js          makes an element accept one kind of drag
+   │     └─ clickBlocker.js      ignores the click a browser fires right after a drag
    └─ test/                   our tests, registered in test/allAppTests.js
 ```
 
@@ -55,7 +66,7 @@ app/client/
 *decorator*: it lets the original `SiteProjector` build the page (explorer, workbench, login),
 then adds the crystal ball on top. Everything else of the framework stays as it is.
 
-**How the parts talk to each other.** The modules in `crystal/` do not know each other.
+**How the parts talk to each other.** The parts in `crystal/` do not know each other.
 Each one gets what it needs as parameters (elements, and small functions like `isSelected`
 or `onToggle`), and `crystalSiteProjector.js` connects them. That is also what makes
 `CreditController` testable: the test hands it a fake site controller instead of the real one.
@@ -78,31 +89,31 @@ Where the group added something to one of those files, a comment at the top says
 
 ## Lines of code (LOC)
 
-Lines of the group's own code (with comments and blank lines), 4193 in total.
+Lines of the group's own code (with comments and blank lines), 4282 in total.
 All numbers, including Dierk's parts, are in `HANDOFF.md`.
 
 | Part | Files | Lines | Share |
 |---|---:|---:|---:|
-| CSS: crystal-ball, artist-library, workbench | 3 | 1786 | 42.6 % |
-| Crystal ball: projector, ring, orbit, BOND/DREAM switch, drag & drop | 8 | 909 | 21.7 % |
-| Rev-up shuffle: spin, sparkles, swipe, helpers | 5 | 719 | 17.1 % |
-| Crediting: credit panel and controller | 2 | 306 | 7.3 % |
-| Artist library and gallery images | 3 | 284 | 6.8 % |
-| App tests | 6 | 189 | 4.5 % |
+| CSS: crystal-ball, artist-library, workbench | 3 | 1786 | 41.7 % |
+| Crystal ball: projector, ring, orbit, BOND/DREAM switch, drag & drop | 8 | 909 | 21.2 % |
+| Rev-up shuffle: logic, effects, names, sparkles, swipe, helpers | 7 | 808 | 18.9 % |
+| Crediting: credit panel and controller | 2 | 306 | 7.1 % |
+| Artist library and gallery images | 3 | 284 | 6.6 % |
+| App tests | 6 | 189 | 4.4 % |
 
 ```
-CSS              ███████████████████████████████████████████  42.6 %
-Crystal ball     ██████████████████████                       21.7 %
-Rev-up shuffle   █████████████████                            17.1 %
-Crediting        ███████                                       7.3 %
-Artist library   ███████                                       6.8 %
-App tests        █████                                         4.5 %
+CSS              ██████████████████████████████████████████  41.7 %
+Crystal ball     █████████████████████                       21.2 %
+Rev-up shuffle   ███████████████████                         18.9 %
+Crediting        ███████                                      7.1 %
+Artist library   ███████                                      6.6 %
+App tests        ████                                         4.4 %
 ```
 
 <!--
-Whole project, 6762 lines:
-  Group 9                                      4193 lines   62.0 %
-  Dierk's app template (small additions)       1149 lines   17.0 %
-  Dierk's framework (untouched)                1420 lines   21.0 %
-Counted at commit 4aba765.
+Whole project, 6851 lines:
+  Group 9                                      4282 lines   62.5 %
+  Dierk's app template (small additions)       1149 lines   16.8 %
+  Dierk's framework (untouched)                1420 lines   20.7 %
+Counted at commit 229b880.
 -->

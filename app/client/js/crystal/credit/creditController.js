@@ -1,4 +1,4 @@
-import {ARTWORK, ARTIST_ARTWORK} from "../appTypes.js";
+import {ARTWORK, ARTIST_ARTWORK} from "../../appTypes.js";
 
 export { CreditController }
 

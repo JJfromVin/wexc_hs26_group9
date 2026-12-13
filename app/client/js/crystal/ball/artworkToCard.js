@@ -1,4 +1,4 @@
-import {PSEUDO_URL} from "../Constants.js";
+import {PSEUDO_URL} from "../../Constants.js";
 
 export {artworkToCard};
 

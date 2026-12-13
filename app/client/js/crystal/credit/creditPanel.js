@@ -1,4 +1,4 @@
-import {artworkToCard} from "./artworkToCard.js";
+import {artworkToCard} from "../ball/artworkToCard.js";
 
 export {createCreditPanel};
 

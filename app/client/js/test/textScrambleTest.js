@@ -1,5 +1,5 @@
 import {test}                     from "../../../../framework/client/js/util/test.js";
-import {GLYPHS, scramble, decode} from "../crystal/textScramble.js";
+import {GLYPHS, scramble, decode} from "../crystal/revUp/textScramble.js";
 
 // lowercase letters are not among the glyphs, so a replaced letter is easy to spot
 const isGlyph = ch => GLYPHS.includes(ch);

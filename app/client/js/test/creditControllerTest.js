@@ -1,5 +1,5 @@
 import {test}             from "../../../../framework/client/js/util/test.js";
-import {CreditController} from "../crystal/creditController.js";
+import {CreditController} from "../crystal/credit/creditController.js";
 import {ARTWORK, ARTIST_ARTWORK} from "../appTypes.js";
 
 /**
