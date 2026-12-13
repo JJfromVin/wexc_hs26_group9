@@ -13,7 +13,7 @@
     --selected: #f2c14e;
     --parchment: #f3e9d2;
     --gold: #b08a3e;
-    /* The brief's #8A6A2C is only ~4.2:1 on parchment; this darker gold meets 4.5:1. */
+    /* Gold contrast not high enough (only ~4.2:1 on parchment); this darker gold meets 4.5:1. */
     --gold-text: #806127;
     --ink: #2a2140;
     --back: #2a2350;
