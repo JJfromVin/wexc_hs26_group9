@@ -4,6 +4,7 @@ import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
 import {createRevUp} from "./crystalRevUp.js";
 import {PSEUDO_URL} from "./Constants.js";
+import {createClickBlocker} from "./crystal/clickBlocker.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -82,7 +83,8 @@ export const CrystalSiteProjector = siteController => {
         let artworkRequestId = 0;
         const ARTWORK_DRAG_TYPE = 'application/x-crystal-artwork';
         let activeDraggedWork = null;
-        let suppressArtworkClickUntil = 0;
+        const blockOrbitClicks = createClickBlocker(artworkOrbit);
+        const blockLibraryClicks = createClickBlocker(library.element);
 
         const clearArtworkDrag = () => {
             activeDraggedWork = null;
@@ -151,7 +153,7 @@ export const CrystalSiteProjector = siteController => {
             returnZone.classList.add('can-return');
         });
         library.element.addEventListener('dragend', () => {
-            library.element.dataset.suppressClickUntil = String(performance.now() + 250);
+            blockLibraryClicks();
             clearReturnDrag();
         });
         returnZone.addEventListener('dragenter', event => {
@@ -178,7 +180,7 @@ export const CrystalSiteProjector = siteController => {
                 if (selectionMode === 'single') creditWork(id);
                 else library.removeWork(id);
             }
-            library.element.dataset.suppressClickUntil = String(performance.now() + 250);
+            blockLibraryClicks();
             clearReturnDrag();
         });
 
@@ -472,7 +474,6 @@ export const CrystalSiteProjector = siteController => {
                     }
 
                     card.onclick = event => {
-                        if (event.detail !== 0 && performance.now() < suppressArtworkClickUntil) return;
                         if (collecting) library.addWork(work);
                         else pickCreditedWork(work, card);
                     };
@@ -486,7 +487,7 @@ export const CrystalSiteProjector = siteController => {
                         library.element.classList.add('can-drop');
                     });
                     card.addEventListener('dragend', () => {
-                        suppressArtworkClickUntil = performance.now() + 250;
+                        blockOrbitClicks();
                         card.classList.remove('is-dragging');
                         clearArtworkDrag();
                     });
@@ -812,7 +813,7 @@ export const CrystalSiteProjector = siteController => {
             };
         });
         let dragStart = null;
-        let suppressClickUntil = 0;
+        const blockModeSwitchClicks = createClickBlocker(modeRing);
 
         modeRing.addEventListener("pointerdown", event => {
             if (!event.isPrimary || event.button !== 0) return;
@@ -859,7 +860,7 @@ export const CrystalSiteProjector = siteController => {
 
             if (!wasDragging) return;
 
-            suppressClickUntil = performance.now() + 250;
+            blockModeSwitchClicks();
 
             if (event.type === "pointerup" && Math.abs(dx) >= 30) {
                 const targetMode = dx > 0 ? "multi" : "single";
@@ -880,13 +881,6 @@ export const CrystalSiteProjector = siteController => {
                 dragStart = null;
             }
         });
-
-        modeRing.addEventListener("click", event => {
-            if (event.isTrusted && performance.now() < suppressClickUntil) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-            }
-        }, {capture: true});
 
         // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
         // random artist that is not selected and not the current one.

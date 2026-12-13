@@ -4,6 +4,8 @@
  * artist that is neither in the tray (selected) nor the previously focused one.
  */
 
+import {createClickBlocker} from "./crystal/clickBlocker.js";
+
 export const REVUP_CONFIG = {
     // Energy & motion
     SPEED_MIN: 3,            // items/s while spinning at energy ≈ 0
@@ -544,7 +546,7 @@ export const createRevUp = ({
 
     /* ---------- Swipe input ---------- */
     let tr = null;
-    let suppressClickUntil = 0;
+    const blockOrbClicks = createClickBlocker(host);
 
     host.addEventListener("pointerdown", ev => {
         if (!ev.isPrimary || ev.button !== 0) return;
@@ -628,20 +630,13 @@ export const createRevUp = ({
             host.releasePointerCapture(ev.pointerId);
         }
         if (tr.captured || tr.fired) {
-            suppressClickUntil = performance.now() + 250;
+            blockOrbClicks();
         }
         tr = null;
     };
 
     host.addEventListener("pointerup", endPointer);
     host.addEventListener("pointercancel", endPointer);
-
-    host.addEventListener("click", ev => {
-        if (ev.isTrusted && performance.now() < suppressClickUntil) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-        }
-    }, {capture: true});
 
     return {isBusy, impulse, handleKey};
 };

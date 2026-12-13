@@ -99,7 +99,6 @@ const createArtistLibrary = () => {
             cardList.append(li);
 
             card.addEventListener("click", event => {
-                if (event.detail > 0 && performance.now() < Number(element.dataset.suppressClickUntil || 0)) return;
                 if (card.dataset.state === "loading") return;
                 cardList.querySelectorAll(".tarot-card").forEach(other => {
                     const drawn = other === card;
