@@ -6,7 +6,9 @@
 
 import {createClickBlocker} from "./clickBlocker.js";
 
-export const REVUP_CONFIG = {
+export { createRevUp }
+
+const REVUP_CONFIG = {
     // Energy & motion
     SPEED_MIN: 3,            // items/s while spinning at energy ≈ 0
     SPEED_MAX: 24,           // items/s at energy 1
@@ -82,7 +84,7 @@ const decode = (s, t) => {
  * @param onLanded    artist => focus it (do not select)
  * @param onDragStart () => called when a horizontal drag begins
  */
-export const createRevUp = ({
+const createRevUp = ({
     host, ring, selector, getList, getAnchorId, isExcluded, getArtist,
     onLanded, onDragStart = () => {}
 }) => {

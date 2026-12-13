@@ -1,10 +1,12 @@
 import {ARTWORK} from "./appTypes.js";
 
+export { addGalleryImages, titleFromFileName }
+
 const MANIFEST_URL = "img/gallery.json";
 const IMG_DIR = "img/";
 
 /** "grumpy-aristocat.png" -> "Grumpy Aristocat" */
-export const titleFromFileName = fileName =>
+const titleFromFileName = fileName =>
     fileName
         .replace(/\.[^.]+$/, "")
         .replace(/[-_]+/g, " ")
@@ -16,7 +18,7 @@ export const titleFromFileName = fileName =>
  * to no artist. New picture: put the file into img/ and add its name to the
  * manifest (a browser cannot list a folder by itself).
  */
-export const addGalleryImages = async db => {
+const addGalleryImages = async db => {
     let fileNames;
     try {
         const response = await fetch(MANIFEST_URL);
