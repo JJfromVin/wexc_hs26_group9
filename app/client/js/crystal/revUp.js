@@ -6,6 +6,7 @@
  */
 
 import {createSwipeDetector} from "./swipeDetector.js";
+import {createSparkles}      from "./sparkles.js";
 
 export { createRevUp }
 
@@ -113,6 +114,7 @@ const createRevUp = ({
     const namesLayer = layer.querySelector(".rev-items");
     const canvas = layer.querySelector(".rev-fx");
     const ctx = canvas.getContext("2d");
+    const sparkles = createSparkles(ctx, LAYER_SIZE);
 
     const nameElements = Array.from({length: FLYING_NAME_COUNT}, () => {
         const element = document.createElement("div");
@@ -152,8 +154,7 @@ const createRevUp = ({
     let landingSlot = null, targetIndex = null, glide = null;
     let kick = 0, swirlAngle = 0, mistAngle = 0, lastPosition = 0;
     let fadeBusy = false, effectsUntil = 0, flashUntil = 0;
-    let frameRequest = 0, lastFrameTime = 0, sparklesDue = 0;
-    const sparkles = [];
+    let frameRequest = 0, lastFrameTime = 0;
 
     const artistCount = () => artists.length;
     const artistName = i => artists[i].displayedAs;
@@ -242,16 +243,6 @@ const createRevUp = ({
         state = "landing";
     };
 
-    const burstSparkles = () => {
-        for (let i = 0; i < 18; i++) {
-            sparkles.push({
-                angle: Math.random() * 6.283, radius: 8, angularSpeed: 0,
-                radialSpeed: 90 + Math.random() * 90, age: 0,
-                life: 0.55 + Math.random() * 0.3, size: 1 + Math.random() * 1.6
-            });
-        }
-    };
-
     const finishLanding = now => {
         const landedIndex = targetIndex;
         state = "idle";
@@ -268,7 +259,7 @@ const createRevUp = ({
         band.classList.add("flash");
         flashUntil = now + 450;
         effectsUntil = now + 800;
-        burstSparkles();
+        sparkles.burst();
 
         const artist = getArtist(artists[landedIndex].id) ?? artists[landedIndex];
         onLanded(artist);
@@ -341,56 +332,6 @@ const createRevUp = ({
         }, 160);
     };
 
-    /* ---------- Sparkles ---------- */
-    const spawnSparkles = (energyLevel, dt) => {
-        sparklesDue += 70 * Math.pow(energyLevel, 1.5) * dt;
-        while (sparklesDue >= 1 && sparkles.length < 140) {
-            sparklesDue--;
-            sparkles.push({
-                angle: Math.random() * 6.283,
-                radius: 140 + Math.random() * 25,
-                angularSpeed: direction * (1.2 + 3.5 * energyLevel) * (0.5 + Math.random() * 0.5),
-                radialSpeed: -(25 + 90 * energyLevel) * (0.6 + Math.random() * 0.4),
-                age: 0, life: 0.8 + Math.random() * 0.7,
-                size: 0.8 + Math.random() * 1.8
-            });
-        }
-    };
-
-    // each sparkle is a four-pointed star: a tall and a wide diamond
-    const drawSparkles = dt => {
-        ctx.clearRect(0, 0, LAYER_SIZE, LAYER_SIZE);
-        for (let i = sparkles.length - 1; i >= 0; i--) {
-            const sparkle = sparkles[i];
-            sparkle.age += dt;
-            sparkle.angle += sparkle.angularSpeed * dt;
-            sparkle.radius += sparkle.radialSpeed * dt;
-            if (sparkle.age > sparkle.life || sparkle.radius < 4) {
-                sparkles.splice(i, 1);
-                continue;
-            }
-            const x = LAYER_SIZE / 2 + Math.cos(sparkle.angle) * sparkle.radius;
-            const y = LAYER_SIZE / 2 + Math.sin(sparkle.angle) * sparkle.radius;
-            ctx.globalAlpha = Math.sin(Math.PI * sparkle.age / sparkle.life);
-            ctx.fillStyle = Math.random() < 0.15 ? "#F4F1FF" : "#B9A6FF";
-            ctx.beginPath();
-            ctx.moveTo(x, y - sparkle.size * 2);
-            ctx.lineTo(x + sparkle.size * 0.5, y);
-            ctx.lineTo(x, y + sparkle.size * 2);
-            ctx.lineTo(x - sparkle.size * 0.5, y);
-            ctx.closePath();
-            ctx.fill();
-            ctx.beginPath();
-            ctx.moveTo(x - sparkle.size * 2, y);
-            ctx.lineTo(x, y + sparkle.size * 0.5);
-            ctx.lineTo(x + sparkle.size * 2, y);
-            ctx.lineTo(x, y - sparkle.size * 0.5);
-            ctx.closePath();
-            ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-    };
-
     /* ---------- Render ---------- */
     const render = (dt, now) => {
         const wild = smoothstep(0.55, 1, energy);
@@ -457,12 +398,12 @@ const createRevUp = ({
             `translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)`
             + ` scale(${1 + 0.03 * kick}) rotate(${direction * 3 * kick}deg)`;
 
-        spawnSparkles(energy, dt);
-        drawSparkles(dt);
+        sparkles.spawn(energy, direction, dt);
+        sparkles.draw(dt);
     };
 
     const isAnimating = now =>
-        state !== "idle" || sparkles.length > 0 || now < effectsUntil;
+        state !== "idle" || !sparkles.isEmpty() || now < effectsUntil;
 
     const loop = now => {
         const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
