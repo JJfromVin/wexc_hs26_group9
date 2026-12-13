@@ -539,11 +539,6 @@ main > .crystal-selector {
 
 /* ---------- Floating artworks around the ball (drag sources) ---------- */
 
-/* The orbit itself remains transparent to pointer events. Only images are targets. */
-.crystal-selector .floating-artwork {
-    pointer-events: auto;
-}
-
 .crystal-selector button.artwork-card {
     display: block;
     width: 100%;
@@ -592,10 +587,6 @@ main > .crystal-selector {
     line-height: 1.3;
     text-align: center;
     overflow-wrap: anywhere;
-}
-
-.crystal-selector .artwork-card img {
-    pointer-events: none;
 }
 
 /* ---------- Return zone: drop a gallery card on the ball to remove it ---------- */
