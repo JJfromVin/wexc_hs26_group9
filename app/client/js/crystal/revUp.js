@@ -1,7 +1,8 @@
 /**
- * "Rev-up shuffle" for the crystal ball (ported from crystal-ball-revup.html).
- * Swipes / arrow keys add energy, the ring spins, then lands on a random
- * artist that is neither in the tray (selected) nor the previously focused one.
+ * "Rev-up shuffle" for the crystal ball.
+ * Swipes over the ball or ArrowLeft/ArrowRight add energy, the ring spins, then lands on a
+ * random artist that is neither selected nor the one in the middle before. Escape stops early.
+ * With reduced motion, a short fade replaces the spin.
  */
 
 import {createClickBlocker} from "./clickBlocker.js";
@@ -37,16 +38,13 @@ const REVUP_CONFIG = {
     OVERSHOOT: 0.12,
     SETTLE_S: 0.26,
     DECODE_MS: 320,
-    // Visual levels
-    LEVEL_AT: [0.33, 0.66],  // Calm | Swirling | Wild
-    LEVEL_HYSTERESIS: 0.03,
+    // Look
     RING_RADIUS: 128
 };
 
 const SCALES = [1, 0.84, 0.55, 0.3];
 const OPAC = [1, 0.78, 0.3, 0];
 const OPAC_WILD = [0.9, 0.75, 0.5, 0];
-const LEVELS = ["calm", "swirling", "wild"];
 const GLYPHS = "✦✧⋆☾◇◈∴ΔΣΩΞψ*+ABCDEFGHKMNRSTVXZ";
 const SIZE = 340;           // coordinate system of the effect layer
 const ITEM_COUNT = 7;
@@ -79,7 +77,7 @@ const decode = (s, t) => {
  * @param selector  root element, gets aria-busy and the live region
  * @param getList   () => artists in ring order
  * @param getAnchorId () => id of the currently focused artist
- * @param isExcluded  id => true if the artist is in the tray
+ * @param isExcluded  id => true if the artist is selected (the shuffle never lands on it)
  * @param getArtist   id => current artist or undefined
  * @param onLanded    artist => focus it (do not select)
  * @param onDragStart () => called when a horizontal drag begins
@@ -147,7 +145,7 @@ const createRevUp = ({
     let anchorSlot = 0, anchorItem = 0;
     let slotMap = new Map();
     let landingSlot = null, target = null, land = null;
-    let kick = 0, lvlIdx = 0, swirlA = 0, mistA = 0, lastPos = 0;
+    let kick = 0, swirlA = 0, mistA = 0, lastPos = 0;
     let rmBusy = false, linger = 0, flashUntil = 0;
     let raf = 0, last = 0, spawnAcc = 0;
     const parts = [];
@@ -453,12 +451,6 @@ const createRevUp = ({
 
         spawn(e, dt);
         drawParts(dt);
-
-        let i = lvlIdx;
-        while (i < 2 && e >= P.LEVEL_AT[i]) i++;
-        while (i > 0 && e < P.LEVEL_AT[i - 1] - P.LEVEL_HYSTERESIS) i--;
-        lvlIdx = i;
-        host.dataset.level = LEVELS[lvlIdx];
     };
 
     const activeNow = now =>
@@ -480,8 +472,6 @@ const createRevUp = ({
             host.style.transform = "";
             host.style.removeProperty("--rev-glow-r");
             host.style.removeProperty("--rev-glow-a");
-            delete host.dataset.level;
-            lvlIdx = 0;
         }
     };
 
@@ -640,5 +630,5 @@ const createRevUp = ({
     host.addEventListener("pointerup", endPointer);
     host.addEventListener("pointercancel", endPointer);
 
-    return {isBusy, impulse, handleKey};
+    return {isBusy, handleKey};
 };
