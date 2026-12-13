@@ -5,7 +5,7 @@
  * With reduced motion, a short fade replaces the spin.
  */
 
-import {createClickBlocker} from "./clickBlocker.js";
+import {createSwipeDetector} from "./swipeDetector.js";
 
 export { createRevUp }
 
@@ -18,14 +18,7 @@ const CONFIG = {
     FRICTION:           0.04,   // energy lost per second, always the same (stops the last bit)
     REV_LIMIT:          0.6,    // the more energy, the less a push adds: push × (1 − energy)^REV_LIMIT
 
-    // ---- Swipe over the ball (one swipe = one push)
-    SWIPE_MIN_PX:       40,     // sideways distance a swipe needs
-    SWIPE_AXIS_RATIO:   1.5,    // it must be this many times wider than tall (vertical = page scroll)
-    SWIPE_SAMPLE_MS:    80,     // the swipe speed is measured over this last stretch of time
-    SWIPE_MIN_SPEED:    0.35,   // px/ms: slower movements are no swipe
-    SWIPE_BASE_IMPULSE: 0.10,   // energy of a swipe at the minimum speed
-    SWIPE_SPEED_GAIN:   0.12,   // extra energy per px/ms above the minimum speed
-    SWIPE_MAX_IMPULSE:  0.40,   // energy of the fastest swipe
+    // (swipes over the ball: see swipeDetector.js, a swipe adds 0.10 .. 0.40)
 
     // ---- ArrowLeft / ArrowRight
     KEY_IMPULSE:        0.16,   // energy of one key press
@@ -553,98 +546,11 @@ const createRevUp = ({
     };
 
     /* ---------- Swipe input ---------- */
-    let swipe = null;
-    const blockOrbClicks = createClickBlocker(ballElement);
-
-    ballElement.addEventListener("pointerdown", event => {
-        if (!event.isPrimary || event.button !== 0) return;
-        swipe = {
-            id: event.pointerId,
-            startX: event.clientX, startY: event.clientY,
-            refX: event.clientX, refY: event.clientY,
-            direction: 0, captured: false, fired: false,
-            samples: [{t: event.timeStamp, x: event.clientX}]
-        };
+    // each swipe over the ball is a push, see swipeDetector.js
+    createSwipeDetector(ballElement, {
+        onSwipeStart: onDragStart,
+        onSwipe:      impulse
     });
-
-    ballElement.addEventListener("pointermove", event => {
-        if (!swipe || event.pointerId !== swipe.id) return;
-
-        const x = event.clientX, y = event.clientY, now = event.timeStamp;
-
-        swipe.samples.push({t: now, x});
-        while (
-            swipe.samples.length > 2 &&
-            now - swipe.samples[1].t >= CONFIG.SWIPE_SAMPLE_MS
-        ) {
-            swipe.samples.shift();
-        }
-
-        if (
-            !swipe.captured &&
-            Math.abs(x - swipe.startX) > 12 &&
-            Math.abs(x - swipe.startX) > Math.abs(y - swipe.startY)
-        ) {
-            swipe.captured = true;
-            ballElement.setPointerCapture(event.pointerId);
-            onDragStart();
-        }
-
-        let dx = x - swipe.refX;
-
-        if (swipe.direction !== 0 && dx * swipe.direction > 0) {   // still travelling on
-            swipe.refX = x;
-            swipe.refY = y;
-            return;
-        }
-
-        const dy = y - swipe.refY;
-        dx = x - swipe.refX;
-
-        if (
-            Math.abs(dx) < CONFIG.SWIPE_MIN_PX ||
-            Math.abs(dx) < CONFIG.SWIPE_AXIS_RATIO * Math.abs(dy)
-        ) {
-            return;
-        }
-
-        const oldestSample = swipe.samples[0];
-        const speedX = (x - oldestSample.x) / Math.max(1, now - oldestSample.t);
-
-        if (
-            Math.abs(speedX) < CONFIG.SWIPE_MIN_SPEED ||
-            Math.sign(speedX) !== Math.sign(dx)
-        ) {
-            return;
-        }
-
-        const strength = clamp(
-            CONFIG.SWIPE_BASE_IMPULSE
-            + CONFIG.SWIPE_SPEED_GAIN * (Math.abs(speedX) - CONFIG.SWIPE_MIN_SPEED),
-            CONFIG.SWIPE_BASE_IMPULSE,
-            CONFIG.SWIPE_MAX_IMPULSE
-        );
-
-        swipe.direction = Math.sign(dx);
-        swipe.refX = x;
-        swipe.refY = y;
-        swipe.fired = true;
-        impulse(strength, swipe.direction);
-    });
-
-    const endPointer = event => {
-        if (!swipe || event.pointerId !== swipe.id) return;
-        if (ballElement.hasPointerCapture(event.pointerId)) {
-            ballElement.releasePointerCapture(event.pointerId);
-        }
-        if (swipe.captured || swipe.fired) {
-            blockOrbClicks();
-        }
-        swipe = null;
-    };
-
-    ballElement.addEventListener("pointerup", endPointer);
-    ballElement.addEventListener("pointercancel", endPointer);
 
     return {isBusy, handleKey};
 };
