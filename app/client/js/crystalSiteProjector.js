@@ -267,15 +267,15 @@ const CrystalSiteProjector = siteController => {
         // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
         // random artist that is not selected and not the current one.
         const rev = createRevUp({
-            host:        orb,
-            ring,
-            selector:    crystalSection,
-            getList:     () => [...artists.values()],
-            getAnchorId: () => artistRing.getCenteredId(),
-            isExcluded:  id => selectedIds.has(id),
-            getArtist:   id => artists.get(id),
-            onLanded:    artist => artistRing.centerOn(artist.id),
-            onDragStart: () => artistRing.cancelHold()
+            ballElement:   orb,
+            ringElement:   ring,
+            rootElement:   crystalSection,
+            getArtists:    () => [...artists.values()],
+            getCenteredId: () => artistRing.getCenteredId(),
+            isSelected:    id => selectedIds.has(id),
+            getArtist:     id => artists.get(id),
+            onLanded:      artist => artistRing.centerOn(artist.id),
+            onDragStart:   () => artistRing.cancelHold()
         });
 
         // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.

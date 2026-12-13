@@ -72,18 +72,18 @@ const decode = (s, t) => {
 };
 
 /**
- * @param host      the ball element (receives pointer input and effects)
- * @param ring      the real artist list (hidden while shuffling)
- * @param selector  root element, gets aria-busy and the live region
- * @param getList   () => artists in ring order
- * @param getAnchorId () => id of the currently focused artist
- * @param isExcluded  id => true if the artist is selected (the shuffle never lands on it)
- * @param getArtist   id => current artist or undefined
- * @param onLanded    artist => focus it (do not select)
- * @param onDragStart () => called when a horizontal drag begins
+ * @param ballElement   the .orb element: gets the swipes and shows the effects
+ * @param ringElement   the .artist-ring list, hidden while the names spin
+ * @param rootElement   the .crystal-ball section: gets aria-busy and the screen reader messages
+ * @param getArtists    () => all artists, in ring order
+ * @param getCenteredId () => id of the artist in the middle of the ball
+ * @param isSelected    id => true if the artist is selected (the shuffle never lands on it)
+ * @param getArtist     id => the current artist, or undefined
+ * @param onLanded      artist => put it in the middle (it is not selected)
+ * @param onDragStart   () => called when a sideways swipe begins
  */
 const createRevUp = ({
-    host, ring, selector, getList, getAnchorId, isExcluded, getArtist,
+    ballElement, ringElement, rootElement, getArtists, getCenteredId, isSelected, getArtist,
     onLanded, onDragStart = () => {}
 }) => {
     const P = REVUP_CONFIG;
@@ -100,7 +100,7 @@ const createRevUp = ({
         <div class="rev-band"></div>
         <div class="rev-items"></div>
         <canvas class="rev-fx"></canvas>`;
-    host.append(layer);
+    ballElement.append(layer);
 
     const mist = layer.querySelector(".rev-mist");
     const swirl = layer.querySelector(".rev-swirl");
@@ -121,7 +121,7 @@ const createRevUp = ({
     const live = document.createElement("div");
     live.className = "rev-live";
     live.setAttribute("aria-live", "polite");
-    selector.append(live);
+    rootElement.append(live);
 
     const announce = msg => {
         live.textContent = "";
@@ -129,20 +129,20 @@ const createRevUp = ({
     };
 
     const fit = () => {
-        const k = host.clientWidth / SIZE || 1;
+        const k = ballElement.clientWidth / SIZE || 1;
         layer.style.setProperty("--rev-k", k);
         const scale = Math.min(3, (devicePixelRatio || 1) * k);
         cv.width = cv.height = Math.round(SIZE * scale);
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
     };
-    new ResizeObserver(fit).observe(host);
+    new ResizeObserver(fit).observe(ballElement);
     fit();
 
     /* ---------- State ---------- */
-    let list = [];
-    let tray = new Set();
+    let artists = [];
+    let selectedIndexes = new Set();
     let pos = 0, E = 0, dir = 1, state = "idle"; // idle|spinning|landing|settling
-    let anchorSlot = 0, anchorItem = 0;
+    let centeredSlot = 0, centeredIndex = 0;
     let slotMap = new Map();
     let landingSlot = null, target = null, land = null;
     let kick = 0, swirlA = 0, mistA = 0, lastPos = 0;
@@ -150,30 +150,31 @@ const createRevUp = ({
     let raf = 0, last = 0, spawnAcc = 0;
     const parts = [];
 
-    const N = () => list.length;
-    const name = i => list[i].displayedAs;
-    const canonical = s => mod(anchorItem + (s - anchorSlot), N());
-    const pool = () => [...Array(N()).keys()]
-        .filter(i => !tray.has(i) && i !== anchorItem);
-    const fillPool = () => [...Array(N()).keys()].filter(i => !tray.has(i));
+    const artistCount = () => artists.length;
+    const artistName = i => artists[i].displayedAs;
+    const restingIndexAt = s => mod(centeredIndex + (s - centeredSlot), artistCount());
+    // where the shuffle may land: not selected, not the artist in the middle now
+    const landingCandidates = () => [...Array(artistCount()).keys()]
+        .filter(i => !selectedIndexes.has(i) && i !== centeredIndex);
+    const fillerCandidates = () => [...Array(artistCount()).keys()].filter(i => !selectedIndexes.has(i));
 
     const snapshot = () => {
-        list = getList();
-        const anchorId = getAnchorId();
-        anchorItem = Math.max(0, list.findIndex(a => a.id === anchorId));
-        tray = new Set(
-            list.map((a, i) => isExcluded(a.id) ? i : -1).filter(i => i >= 0)
+        artists = getArtists();
+        const centeredId = getCenteredId();
+        centeredIndex = Math.max(0, artists.findIndex(a => a.id === centeredId));
+        selectedIndexes = new Set(
+            artists.map((a, i) => isSelected(a.id) ? i : -1).filter(i => i >= 0)
         );
     };
 
-    const itemOf = s => {
+    const artistIndexAt = s => {
         if (slotMap.has(s)) return slotMap.get(s);
-        if (state === "idle") return canonical(s);
+        if (state === "idle") return restingIndexAt(s);
         let it;
         if (landingSlot !== null && Math.abs(s - landingSlot) <= 3) {
-            it = mod(target + (s - landingSlot), N());   // real neighbours
+            it = mod(target + (s - landingSlot), artistCount());   // real neighbours
         } else {
-            it = pick(fillPool());                        // stirred names
+            it = pick(fillerCandidates());                        // stirred names
         }
         slotMap.set(s, it);
         return it;
@@ -183,21 +184,21 @@ const createRevUp = ({
     const startShuffle = d => {
         const base = Math.round(pos);
         slotMap.clear();
-        for (let k = -4; k <= 4; k++) slotMap.set(base + k, canonical(base + k));
+        for (let k = -4; k <= 4; k++) slotMap.set(base + k, restingIndexAt(base + k));
         state = "spinning";
         dir = d;
         landingSlot = null;
         itemsEl.classList.remove("gone");
-        ring.classList.add("revving");
-        selector.setAttribute("aria-busy", "true");
+        ringElement.classList.add("revving");
+        rootElement.setAttribute("aria-busy", "true");
         announce("Shuffling…");
     };
 
     const wobble = () => {
-        host.classList.remove("rev-wobble");
-        void host.offsetWidth;
-        host.classList.add("rev-wobble");
-        setTimeout(() => host.classList.remove("rev-wobble"), 450);
+        ballElement.classList.remove("rev-wobble");
+        void ballElement.offsetWidth;
+        ballElement.classList.add("rev-wobble");
+        setTimeout(() => ballElement.classList.remove("rev-wobble"), 450);
     };
 
     const predictStop = () => {
@@ -211,7 +212,7 @@ const createRevUp = ({
     };
 
     const commit = () => {
-        target = pick(pool());
+        target = pick(landingCandidates());
         let s = Math.round(pos + dir * predictStop());
         if (dir * (s - pos) < P.MIN_AHEAD) {
             s = dir > 0
@@ -249,12 +250,12 @@ const createRevUp = ({
         state = "idle";
         pos = 0;
         E = 0;
-        anchorSlot = 0;
-        anchorItem = idx;
+        centeredSlot = 0;
+        centeredIndex = idx;
         slotMap.clear();
         landingSlot = null;
-        ring.classList.remove("revving");
-        selector.removeAttribute("aria-busy");
+        ringElement.classList.remove("revving");
+        rootElement.removeAttribute("aria-busy");
         itemsEl.classList.add("gone");
 
         band.classList.add("flash");
@@ -262,7 +263,7 @@ const createRevUp = ({
         linger = now + 800;
         burst();
 
-        const artist = getArtist(list[idx].id) ?? list[idx];
+        const artist = getArtist(artists[idx].id) ?? artists[idx];
         onLanded(artist);
         announce(`Landed on ${artist.displayedAs}. Press Enter to choose.`);
     };
@@ -304,31 +305,31 @@ const createRevUp = ({
         if (rmBusy || state !== "idle") return;
 
         snapshot();
-        const candidates = pool();
+        const candidates = landingCandidates();
         if (candidates.length === 0) {
             wobble();
             return;
         }
 
         rmBusy = true;
-        selector.setAttribute("aria-busy", "true");
+        rootElement.setAttribute("aria-busy", "true");
         announce("Shuffling…");
 
-        ring.style.transition = "opacity .15s ease";
-        ring.style.opacity = "0";
+        ringElement.style.transition = "opacity .15s ease";
+        ringElement.style.opacity = "0";
 
         setTimeout(() => {
-            const artist = list[pick(candidates)];
+            const artist = artists[pick(candidates)];
             onLanded(artist);
-            ring.style.transition = "opacity .2s ease";
-            ring.style.opacity = "1";
-            selector.removeAttribute("aria-busy");
+            ringElement.style.transition = "opacity .2s ease";
+            ringElement.style.opacity = "1";
+            rootElement.removeAttribute("aria-busy");
             announce(`Landed on ${artist.displayedAs}. Press Enter to choose.`);
 
             setTimeout(() => {
                 rmBusy = false;
-                ring.style.transition = "";
-                ring.style.opacity = "";
+                ringElement.style.transition = "";
+                ringElement.style.opacity = "";
             }, 220);
         }, 160);
     };
@@ -397,7 +398,7 @@ const createRevUp = ({
             const s = base + i - 3;
             const off = s - pos;
             const a = Math.abs(off);
-            const nm = name(itemOf(s));
+            const nm = artistName(artistIndexAt(s));
 
             if (el.slot !== s) {
                 el.slot = s; el.base = nm; el.dec = null; el.next = 0;
@@ -431,8 +432,8 @@ const createRevUp = ({
             if (el.textContent !== txt) el.textContent = txt;
         });
 
-        host.style.setProperty("--rev-glow-r", (12 + 48 * e) + "px");
-        host.style.setProperty("--rev-glow-a", (0.25 + 0.5 * e).toFixed(3));
+        ballElement.style.setProperty("--rev-glow-r", (12 + 48 * e) + "px");
+        ballElement.style.setProperty("--rev-glow-a", (0.25 + 0.5 * e).toFixed(3));
 
         swirlA += vel * 14 * dt;
         swirl.style.transform = `rotate(${swirlA}deg)`;
@@ -445,7 +446,7 @@ const createRevUp = ({
         band.style.opacity = state === "idle" ? "" : 1 - 0.5 * wild;
 
         const j = wild * 1.6;                     // ±0.8 px shake
-        host.style.transform =
+        ballElement.style.transform =
             `translate(${(Math.random() - .5) * j}px,${(Math.random() - .5) * j}px)`
             + ` scale(${1 + 0.03 * kick}) rotate(${dir * 3 * kick}deg)`;
 
@@ -468,17 +469,17 @@ const createRevUp = ({
             raf = 0;
             layer.classList.remove("on");
             band.classList.remove("flash");
-            host.classList.remove("rev-active");
-            host.style.transform = "";
-            host.style.removeProperty("--rev-glow-r");
-            host.style.removeProperty("--rev-glow-a");
+            ballElement.classList.remove("rev-active");
+            ballElement.style.transform = "";
+            ballElement.style.removeProperty("--rev-glow-r");
+            ballElement.style.removeProperty("--rev-glow-a");
         }
     };
 
     const wake = () => {
         if (raf) return;
         layer.classList.add("on");
-        host.classList.add("rev-active");
+        ballElement.classList.add("rev-active");
         last = performance.now();
         raf = requestAnimationFrame(loop);
     };
@@ -495,12 +496,12 @@ const createRevUp = ({
         if (state === "idle") {
             if (rmBusy) return;
             snapshot();
-            if (list.length < 2 || pool().length === 0) {
+            if (artists.length < 2 || landingCandidates().length === 0) {
                 wobble();
                 return;
             }
             pos = 0;
-            anchorSlot = 0;
+            centeredSlot = 0;
             startShuffle(d);
         } else if (state === "landing" || state === "settling") {
             state = "spinning";
@@ -538,9 +539,9 @@ const createRevUp = ({
 
     /* ---------- Swipe input ---------- */
     let tr = null;
-    const blockOrbClicks = createClickBlocker(host);
+    const blockOrbClicks = createClickBlocker(ballElement);
 
-    host.addEventListener("pointerdown", ev => {
+    ballElement.addEventListener("pointerdown", ev => {
         if (!ev.isPrimary || ev.button !== 0) return;
         tr = {
             id: ev.pointerId,
@@ -551,7 +552,7 @@ const createRevUp = ({
         };
     });
 
-    host.addEventListener("pointermove", ev => {
+    ballElement.addEventListener("pointermove", ev => {
         if (!tr || ev.pointerId !== tr.id) return;
 
         const x = ev.clientX, y = ev.clientY, now = ev.timeStamp;
@@ -570,7 +571,7 @@ const createRevUp = ({
             Math.abs(x - tr.startX) > Math.abs(y - tr.startY)
         ) {
             tr.captured = true;
-            host.setPointerCapture(ev.pointerId);
+            ballElement.setPointerCapture(ev.pointerId);
             onDragStart();
         }
 
@@ -618,8 +619,8 @@ const createRevUp = ({
 
     const endPointer = ev => {
         if (!tr || ev.pointerId !== tr.id) return;
-        if (host.hasPointerCapture(ev.pointerId)) {
-            host.releasePointerCapture(ev.pointerId);
+        if (ballElement.hasPointerCapture(ev.pointerId)) {
+            ballElement.releasePointerCapture(ev.pointerId);
         }
         if (tr.captured || tr.fired) {
             blockOrbClicks();
@@ -627,8 +628,8 @@ const createRevUp = ({
         tr = null;
     };
 
-    host.addEventListener("pointerup", endPointer);
-    host.addEventListener("pointercancel", endPointer);
+    ballElement.addEventListener("pointerup", endPointer);
+    ballElement.addEventListener("pointercancel", endPointer);
 
     return {isBusy, handleKey};
 };
