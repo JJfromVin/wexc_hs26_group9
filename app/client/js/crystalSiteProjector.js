@@ -2,7 +2,7 @@ import {createArtistLibrary} from "./artistLibrary.js";
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK} from "./appTypes.js";
-import {createRevUp} from "./crystalRevUp.js";
+import {createRevUp} from "./crystal/revUp.js";
 import {PSEUDO_URL} from "./Constants.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
 import {createDropZone} from "./crystal/dropZone.js";

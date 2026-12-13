@@ -4,7 +4,7 @@
  * artist that is neither in the tray (selected) nor the previously focused one.
  */
 
-import {createClickBlocker} from "./crystal/clickBlocker.js";
+import {createClickBlocker} from "./clickBlocker.js";
 
 export const REVUP_CONFIG = {
     // Energy & motion
