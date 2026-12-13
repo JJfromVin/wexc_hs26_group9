@@ -90,7 +90,6 @@ Where the group added something to one of those files, a comment at the top says
 ## Lines of code (LOC)
 
 Lines of the group's own code (with comments and blank lines), 4282 in total.
-All numbers, including Dierk's parts, are in `HANDOFF.md`.
 
 | Part | Files | Lines | Share |
 |---|---:|---:|---:|
