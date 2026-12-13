@@ -6,9 +6,8 @@
  */
 
 import {createSwipeDetector} from "./swipeDetector.js";
-import {createSparkles}      from "./sparkles.js";
-import {createFlyingNames}   from "./flyingNames.js";
-import {mod, clamp, lerp, smoothstep, pickRandom} from "./mathHelpers.js";
+import {createBallEffects}   from "./ballEffects.js";
+import {mod, clamp, lerp, pickRandom} from "./mathHelpers.js";
 
 export { createRevUp }
 
@@ -39,8 +38,6 @@ const CONFIG = {
     SETTLE_S:           0.26    // seconds: ... and settles back onto it in this time
 };
 
-const LAYER_SIZE = 340;     // coordinate system of the effect layer
-
 /**
  * @param ballElement   the .orb element: gets the swipes and shows the effects
  * @param ringElement   the .artist-ring list, hidden while the names spin
@@ -59,28 +56,10 @@ const createRevUp = ({
     const spinSpeed = energyLevel => CONFIG.SPEED_MIN + (CONFIG.SPEED_MAX - CONFIG.SPEED_MIN) * energyLevel;
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-    /* ---------- DOM ---------- */
-    const layer = document.createElement("div");
-    layer.className = "rev-layer";
-    layer.setAttribute("aria-hidden", "true");
-    layer.innerHTML = `
-        <div class="rev-mist"></div>
-        <div class="rev-swirl"></div>
-        <div class="rev-band"></div>
-        <div class="rev-items"></div>
-        <canvas class="rev-fx"></canvas>`;
-    ballElement.append(layer);
+    // what it looks like: see ballEffects.js
+    const effects = createBallEffects(ballElement);
 
-    const mist = layer.querySelector(".rev-mist");
-    const swirl = layer.querySelector(".rev-swirl");
-    const band = layer.querySelector(".rev-band");
-    const namesLayer = layer.querySelector(".rev-items");
-    const canvas = layer.querySelector(".rev-fx");
-    const ctx = canvas.getContext("2d");
-    const sparkles = createSparkles(ctx, LAYER_SIZE);
-
-    const flyingNames = createFlyingNames(namesLayer);
-
+    // screen reader messages
     const liveRegion = document.createElement("div");
     liveRegion.className = "rev-live";
     liveRegion.setAttribute("aria-live", "polite");
@@ -91,16 +70,6 @@ const createRevUp = ({
         setTimeout(() => { liveRegion.textContent = message; }, 30);
     };
 
-    const fitToBall = () => {
-        const ballScale = ballElement.clientWidth / LAYER_SIZE || 1;
-        layer.style.setProperty("--rev-k", ballScale);
-        const scale = Math.min(3, (devicePixelRatio || 1) * ballScale);
-        canvas.width = canvas.height = Math.round(LAYER_SIZE * scale);
-        ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    };
-    new ResizeObserver(fitToBall).observe(ballElement);
-    fitToBall();
-
     /* ---------- State ---------- */
     let artists = [];
     let selectedIndexes = new Set();
@@ -108,8 +77,7 @@ const createRevUp = ({
     let centeredSlot = 0, centeredIndex = 0;
     let indexBySlot = new Map();
     let landingSlot = null, targetIndex = null, glide = null;
-    let kick = 0, swirlAngle = 0, mistAngle = 0, lastPosition = 0;
-    let fadeBusy = false, effectsUntil = 0, flashUntil = 0;
+    let fadeBusy = false;
     let frameRequest = 0, lastFrameTime = 0;
 
     const artistCount = () => artists.length;
@@ -150,17 +118,10 @@ const createRevUp = ({
         state = "spinning";
         direction = newDirection;
         landingSlot = null;
-        namesLayer.classList.remove("gone");
+        effects.showNames();
         ringElement.classList.add("revving");
         rootElement.setAttribute("aria-busy", "true");
         announce("Shuffling…");
-    };
-
-    const wobble = () => {
-        ballElement.classList.remove("rev-wobble");
-        void ballElement.offsetWidth;
-        ballElement.classList.add("rev-wobble");
-        setTimeout(() => ballElement.classList.remove("rev-wobble"), 450);
     };
 
     // how far the ring will still travel with the energy it has now
@@ -210,12 +171,7 @@ const createRevUp = ({
         landingSlot = null;
         ringElement.classList.remove("revving");
         rootElement.removeAttribute("aria-busy");
-        namesLayer.classList.add("gone");
-
-        band.classList.add("flash");
-        flashUntil = now + 450;
-        effectsUntil = now + 800;
-        sparkles.burst();
+        effects.landed(now);
 
         const artist = getArtist(artists[landedIndex].id) ?? artists[landedIndex];
         onLanded(artist);
@@ -246,12 +202,6 @@ const createRevUp = ({
             decay();
             if (progress >= 1) finishLanding(now);
         }
-        kick *= Math.exp(-dt * 7);
-
-        if (flashUntil && now > flashUntil) {
-            flashUntil = 0;
-            band.classList.remove("flash");
-        }
     };
 
     /* ---------- Reduced motion ---------- */
@@ -261,7 +211,7 @@ const createRevUp = ({
         snapshot();
         const candidates = landingCandidates();
         if (candidates.length === 0) {
-            wobble();
+            effects.wobble();
             return;
         }
 
@@ -288,61 +238,30 @@ const createRevUp = ({
         }, 160);
     };
 
-    /* ---------- Render ---------- */
-    const render = (dt, now) => {
-        const wild = smoothstep(0.55, 1, energy);
-        const velocity = (position - lastPosition) / Math.max(dt, 1e-3);
-        lastPosition = position;
-        flyingNames.render(position, energy, slot => artistName(artistIndexAt(slot)), now);
-
-        ballElement.style.setProperty("--rev-glow-r", (12 + 48 * energy) + "px");
-        ballElement.style.setProperty("--rev-glow-a", (0.25 + 0.5 * energy).toFixed(3));
-
-        swirlAngle += velocity * 14 * dt;
-        swirl.style.transform = `rotate(${swirlAngle}deg)`;
-        swirl.style.opacity = 0.55 * smoothstep(0.25, 0.8, energy);
-
-        mistAngle += (4 + 40 * energy) * dt;
-        mist.style.opacity = 0.15 + 0.4 * energy;
-        mist.style.transform = `rotate(${mistAngle}deg) scale(${1 + 0.08 * energy})`;
-
-        band.style.opacity = state === "idle" ? "" : 1 - 0.5 * wild;
-
-        const shake = wild * 1.6;                 // ±0.8 px shake
-        ballElement.style.transform =
-            `translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)`
-            + ` scale(${1 + 0.03 * kick}) rotate(${direction * 3 * kick}deg)`;
-
-        sparkles.spawn(energy, direction, dt);
-        sparkles.draw(dt);
-    };
-
-    const isAnimating = now =>
-        state !== "idle" || !sparkles.isEmpty() || now < effectsUntil;
+    /* ---------- Animation loop ---------- */
+    const isAnimating = now => state !== "idle" || effects.isAnimating(now);
 
     const loop = now => {
         const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
         lastFrameTime = now;
         step(dt, now);
-        render(dt, now);
+        effects.render(dt, now, {
+            position, energy, direction,
+            spinning: state !== "idle",
+            nameAt:   slot => artistName(artistIndexAt(slot))
+        });
 
         if (isAnimating(now)) {
             frameRequest = requestAnimationFrame(loop);
         } else {
             frameRequest = 0;
-            layer.classList.remove("on");
-            band.classList.remove("flash");
-            ballElement.classList.remove("rev-active");
-            ballElement.style.transform = "";
-            ballElement.style.removeProperty("--rev-glow-r");
-            ballElement.style.removeProperty("--rev-glow-a");
+            effects.stop();
         }
     };
 
     const wake = () => {
         if (frameRequest) return;
-        layer.classList.add("on");
-        ballElement.classList.add("rev-active");
+        effects.start();
         lastFrameTime = performance.now();
         frameRequest = requestAnimationFrame(loop);
     };
@@ -361,7 +280,7 @@ const createRevUp = ({
             if (fadeBusy) return;
             snapshot();
             if (artists.length < 2 || landingCandidates().length === 0) {
-                wobble();
+                effects.wobble();
                 return;
             }
             position = 0;
@@ -373,7 +292,7 @@ const createRevUp = ({
 
         landingSlot = null;                      // new energy re-opens the draw
         energy = Math.min(1, energy + strength * Math.pow(1 - clamp(energy, 0, 1), CONFIG.REV_LIMIT));
-        kick = 1;
+        effects.push();
         wake();
     };
 
