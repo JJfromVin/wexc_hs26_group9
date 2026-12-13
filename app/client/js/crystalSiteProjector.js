@@ -75,6 +75,8 @@ const CrystalSiteProjector = siteController => {
         const ring = crystalSection.querySelector(".item-ring");
         const modeRing = crystalSection.querySelector(".selection-mode");
 
+        // ---------- State ----------
+
         const artists = new Map();
         const selectedIds = new Set();
 
@@ -82,7 +84,70 @@ const CrystalSiteProjector = siteController => {
         let selectionMode = "single";
         let loading = true;
 
+        // ---------- Data ----------
+
+        // Reads and writes the credits, see crystal/creditController.js.
+        const creditController = CreditController(siteController);
+
+        // ---------- Actions, used by the parts below ----------
+
+        const centeredArtist = () => artists.get(artistRing.getCenteredId());
+
+        const selectArtist = artist => {
+            siteController.setSelection({
+                entityName: ARTIST,
+                entity:     artist
+            });
+        };
+
+        // select if not selected, otherwise deselect
+        const toggleArtist = artist => {
+            if (!selectedIds.has(artist.id)) {
+                selectArtist(artist);
+                return;
+            }
+
+            selectedIds.delete(artist.id);
+            if (selectedArtistId === artist.id) selectedArtistId = null;
+            artistRing.render();
+            showArtworks();
+        };
+
         let artworkRequestId = 0;
+        // Loads the artworks of the selected artists and lets the orbit show them.
+        const showArtworks = async () => {
+            const requestId = ++artworkRequestId;
+            const artistIds = new Set(selectedIds);
+
+            artworkOrbit.clear();
+            creditPanel.forgetOrbitPick();
+
+            if (artistIds.size === 0) return;
+            artworkOrbit.setBusy(true);
+
+            try {
+                const artworks = await creditController.artworksOf(artistIds);
+                if (requestId !== artworkRequestId) return;
+
+                artworkOrbit.show(artworks.map(artworkToCard), selectionMode === "multi");
+            } catch (error) {
+                if (requestId !== artworkRequestId) return;
+                console.error("Artworks could not be loaded:", error);
+                artworkOrbit.showMessage("Artworks could not be loaded.");
+            } finally {
+                if (requestId === artworkRequestId) artworkOrbit.setBusy(false);
+            }
+        };
+
+        // BOND lists the uncredited artworks, DREAM the collected ones.
+        const refreshGallery = () => {
+            if (selectionMode === "single") return creditPanel.show();
+            creditPanel.hide();
+            library.showCollection();
+        };
+
+        // ---------- Drag and drop between the ball and the gallery ----------
+
         const ARTWORK_DRAG_TYPE = "application/x-crystal-artwork";
         let activeDraggedWork = null;
         const blockLibraryClicks = createClickBlocker(library.element);
@@ -92,17 +157,6 @@ const CrystalSiteProjector = siteController => {
             library.element.classList.remove("can-drop", "is-drop-over");
         };
 
-        // The artwork cards floating around the ball, see crystal/artworkOrbit.js.
-        const artworkOrbit = createArtworkOrbit(crystalSection.querySelector(".artwork-orbit"), {
-            dragType:    ARTWORK_DRAG_TYPE,
-            onCardClick: (work, collecting) =>
-                             collecting ? library.addWork(work) : creditPanel.pickCreditedWork(work),
-            onDragStart: work => {
-                activeDraggedWork = work;
-                library.element.classList.add("can-drop");
-            },
-            onDragEnd:   clearArtworkDrag
-        });
         // Drop zone 1: floating artwork from the ball into the gallery.
         createDropZone(library.element, {
             dragType:   ARTWORK_DRAG_TYPE,
@@ -165,10 +219,26 @@ const CrystalSiteProjector = siteController => {
             }
         });
 
-        const centeredArtist = () => artists.get(artistRing.getCenteredId());
+        // Allow artwork cards to be dragged; keep artist text and other elements protected.
+        crystalSection.querySelector(".orb-area")
+            .addEventListener("dragstart", event => {
+                if (!(event.target instanceof Element) ||
+                    !event.target.closest(".artwork-card")) event.preventDefault();
+            });
 
-        // Reads and writes the credits, see crystal/creditController.js.
-        const creditController = CreditController(siteController);
+        // ---------- The parts of the crystal ball ----------
+
+        // The artwork cards floating around the ball, see crystal/artworkOrbit.js.
+        const artworkOrbit = createArtworkOrbit(crystalSection.querySelector(".artwork-orbit"), {
+            dragType:    ARTWORK_DRAG_TYPE,
+            onCardClick: (work, collecting) =>
+                             collecting ? library.addWork(work) : creditPanel.pickCreditedWork(work),
+            onDragStart: work => {
+                activeDraggedWork = work;
+                library.element.classList.add("can-drop");
+            },
+            onDragEnd:   clearArtworkDrag
+        });
 
         // Crediting in BOND mode, see crystal/creditPanel.js.
         const creditPanel = createCreditPanel({
@@ -182,58 +252,6 @@ const CrystalSiteProjector = siteController => {
             onCreditsChanged:     () => showArtworks()
         });
 
-        // BOND lists the uncredited artworks, DREAM the collected ones.
-        const refreshGallery = () => {
-            if (selectionMode === "single") return creditPanel.show();
-            creditPanel.hide();
-            library.showCollection();
-        };
-
-        // Loads the artworks of the selected artists and lets the orbit show them.
-        const showArtworks = async () => {
-            const requestId = ++artworkRequestId;
-            const artistIds = new Set(selectedIds);
-
-            artworkOrbit.clear();
-            creditPanel.forgetOrbitPick();
-
-            if (artistIds.size === 0) return;
-            artworkOrbit.setBusy(true);
-
-            try {
-                const artworks = await creditController.artworksOf(artistIds);
-                if (requestId !== artworkRequestId) return;
-
-                artworkOrbit.show(artworks.map(artworkToCard), selectionMode === "multi");
-            } catch (error) {
-                if (requestId !== artworkRequestId) return;
-                console.error("Artworks could not be loaded:", error);
-                artworkOrbit.showMessage("Artworks could not be loaded.");
-            } finally {
-                if (requestId === artworkRequestId) artworkOrbit.setBusy(false);
-            }
-        };
-
-        const selectArtist = artist => {
-            siteController.setSelection({
-                entityName: ARTIST,
-                entity:     artist
-            });
-        };
-
-        // select if not selected, otherwise deselect
-        const toggleArtist = artist => {
-            if (!selectedIds.has(artist.id)) {
-                selectArtist(artist);
-                return;
-            }
-
-            selectedIds.delete(artist.id);
-            if (selectedArtistId === artist.id) selectedArtistId = null;
-            artistRing.render();
-            showArtworks();
-        };
-
         // The artist names in the ball, see crystal/artistRing.js.
         const artistRing = createArtistRing(ring, orb, {
             getArtists:   () => [...artists.values()],
@@ -243,6 +261,20 @@ const CrystalSiteProjector = siteController => {
             interceptKey: event => rev.handleKey(event),   // the rev-up gets ArrowLeft/Right and Escape first
             onToggle:     toggleArtist,
             onRender:     creditPanel.updateButtons                // the credit button names the centred artist
+        });
+
+        // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
+        // random artist that is not selected and not the current one.
+        const rev = createRevUp({
+            host:        orb,
+            ring,
+            selector:    crystalSection,
+            getList:     () => [...artists.values()],
+            getAnchorId: () => artistRing.getCenteredId(),
+            isExcluded:  id => selectedIds.has(id),
+            getArtist:   id => artists.get(id),
+            onLanded:    artist => artistRing.centerOn(artist.id),
+            onDragStart: () => artistRing.cancelHold()
         });
 
         // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.
@@ -266,26 +298,7 @@ const CrystalSiteProjector = siteController => {
             refreshGallery();
         });
 
-        // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
-        // random artist that is not selected and not the current one.
-        const rev = createRevUp({
-            host:        orb,
-            ring,
-            selector:    crystalSection,
-            getList:     () => [...artists.values()],
-            getAnchorId: () => artistRing.getCenteredId(),
-            isExcluded:  id => selectedIds.has(id),
-            getArtist:   id => artists.get(id),
-            onLanded:    artist => artistRing.centerOn(artist.id),
-            onDragStart: () => artistRing.cancelHold()
-        });
-
-        // Allow artwork cards to be dragged; keep artist text and other elements protected.
-        crystalSection.querySelector(".orb-area")
-            .addEventListener("dragstart", event => {
-                if (!(event.target instanceof Element) ||
-                    !event.target.closest(".artwork-card")) event.preventDefault();
-            });
+        // ---------- Framework events: selection and changes in the workbench ----------
 
         siteController.onSelection(({entityName, entity}) => {
             if (entityName === ARTIST) {
@@ -345,6 +358,8 @@ const CrystalSiteProjector = siteController => {
             artistRing.render();
             showArtworks();
         });
+
+        // ---------- Start ----------
 
         siteController.getEntityService(ARTIST).getAll()
             .then(entities => {
