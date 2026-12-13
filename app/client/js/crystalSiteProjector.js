@@ -11,7 +11,7 @@ import {createArtistRing} from "./crystal/artistRing.js";
 import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
 import {CreditController} from "./crystal/creditController.js";
 
-export { CrystalSiteProjector }
+export {CrystalSiteProjector};
 
 const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -170,10 +170,10 @@ const CrystalSiteProjector = siteController => {
         // dragging it onto the ball or by drawing it and pressing the credit button.
 
         const toWork = artwork => ({
-            id: artwork.id,
+            id:    artwork.id,
             title: artwork.displayedAs,
-            src: artwork.pictureUrl === PSEUDO_URL ? "" : artwork.pictureUrl,
-            alt: artwork.displayedAs
+            src:   artwork.pictureUrl === PSEUDO_URL ? "" : artwork.pictureUrl,
+            alt:   artwork.displayedAs
         });
 
         const centeredArtist = () => artists.get(artistRing.getCenteredId());
@@ -257,12 +257,12 @@ const CrystalSiteProjector = siteController => {
                 if (requestId !== galleryRequestId) return;
 
                 library.showDeck({
-                    name: "Uncredited artworks",
-                    description: "not credited to any artist yet",
+                    name:         "Uncredited artworks",
+                    description:  "not credited to any artist yet",
                     emptyMessage: "Every artwork is credited to an artist.",
-                    cardHint: "To credit it, drag it onto the crystal ball. " +
-                        "The artist in the middle of the ball gets the credit.",
-                    works: uncredited.map(toWork)
+                    cardHint:     "To credit it, drag it onto the crystal ball. " +
+                                      "The artist in the middle of the ball gets the credit.",
+                    works:        uncredited.map(toWork)
                 });
                 creditHint.textContent = CREDIT_HINT;
                 // Only insert once, so a focused credit button keeps its focus.
@@ -275,8 +275,8 @@ const CrystalSiteProjector = siteController => {
                 console.error("Uncredited artworks could not be loaded:", error);
                 library.actions.replaceChildren();
                 library.showDeck({
-                    name: "Uncredited artworks",
-                    works: [],
+                    name:         "Uncredited artworks",
+                    works:        [],
                     emptyMessage: "Uncredited artworks could not be loaded."
                 });
             }
@@ -320,7 +320,7 @@ const CrystalSiteProjector = siteController => {
 
             try {
                 const {artwork, removedArtistIds, stillCredited} =
-                    await creditController.uncredit(workId, artistIds);
+                          await creditController.uncredit(workId, artistIds);
                 if (removedArtistIds.length === 0) return false;
 
                 const names = removedArtistIds
@@ -403,7 +403,7 @@ const CrystalSiteProjector = siteController => {
         const selectArtist = artist => {
             siteController.setSelection({
                 entityName: ARTIST,
-                entity: artist
+                entity:     artist
             });
         };
 
@@ -455,14 +455,14 @@ const CrystalSiteProjector = siteController => {
         // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
         // random artist that is not selected and not the current one.
         const rev = createRevUp({
-            host: orb,
+            host:        orb,
             ring,
-            selector: crystalSection,
-            getList: () => [...artists.values()],
+            selector:    crystalSection,
+            getList:     () => [...artists.values()],
             getAnchorId: () => artistRing.getCenteredId(),
-            isExcluded: id => selectedIds.has(id),
-            getArtist: id => artists.get(id),
-            onLanded: artist => artistRing.centerOn(artist.id),
+            isExcluded:  id => selectedIds.has(id),
+            getArtist:   id => artists.get(id),
+            onLanded:    artist => artistRing.centerOn(artist.id),
             onDragStart: () => artistRing.cancelHold()
         });
 

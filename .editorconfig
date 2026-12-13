@@ -26,3 +26,5 @@ ij_javascript_force_quote_style             = true
 ij_javascript_use_semicolon_after_statement = true
 ij_javascript_force_semicolon_style         = true
 ij_javascript_spaces_within_imports         = false
+ij_javascript_align_var_statements          = 1
+ij_javascript_align_object_properties       = 1
