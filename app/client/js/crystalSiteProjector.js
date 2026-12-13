@@ -11,7 +11,9 @@ import {createArtistRing} from "./crystal/artistRing.js";
 import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
 import {CreditController} from "./crystal/creditController.js";
 
-export const CrystalSiteProjector = siteController => {
+export { CrystalSiteProjector }
+
+const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
 
     const projectBodyContent = () => {
@@ -76,19 +78,17 @@ export const CrystalSiteProjector = siteController => {
         const selectedIds = new Set();
 
         let selectedArtistId = null;
-
-
         let selectionMode = "single";
         let loading = true;
 
         let artworkRequestId = 0;
-        const ARTWORK_DRAG_TYPE = 'application/x-crystal-artwork';
+        const ARTWORK_DRAG_TYPE = "application/x-crystal-artwork";
         let activeDraggedWork = null;
         const blockLibraryClicks = createClickBlocker(library.element);
 
         const clearArtworkDrag = () => {
             activeDraggedWork = null;
-            library.element.classList.remove('can-drop', 'is-drop-over');
+            library.element.classList.remove("can-drop", "is-drop-over");
         };
 
         // The artwork cards floating around the ball, see crystal/artworkOrbit.js.
@@ -118,33 +118,33 @@ export const CrystalSiteProjector = siteController => {
         });
 
         // Return a collected tarot card to the crystal ball to remove it.
-        const RETURN_DRAG_TYPE = 'application/x-crystal-gallery-return';
-        const returnZone = crystalSection.querySelector('.orb-stage');
+        const RETURN_DRAG_TYPE = "application/x-crystal-gallery-return";
+        const returnZone = crystalSection.querySelector(".orb-stage");
         let returningCard = null;
 
         const clearReturnDrag = () => {
-            returningCard?.classList.remove('is-returning');
+            returningCard?.classList.remove("is-returning");
             returningCard = null;
-            returnZone.classList.remove('can-return', 'is-return-over');
+            returnZone.classList.remove("can-return", "is-return-over");
         };
 
-        library.element.addEventListener('dragstart', event => {
-            const card = event.target.closest('.tarot-card');
+        library.element.addEventListener("dragstart", event => {
+            const card = event.target.closest(".tarot-card");
             if (!card || !event.dataTransfer) return;
             returningCard = card;
-            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.effectAllowed = "move";
             event.dataTransfer.setData(RETURN_DRAG_TYPE, card.dataset.workId);
-            card.classList.add('is-returning');
+            card.classList.add("is-returning");
             // Single mode credits the card to the centred artist; multi mode removes it.
             const artist = centeredArtist();
-            returnZone.dataset.dropLabel = selectionMode !== 'single'
-                ? 'Drop here to remove from the gallery'
+            returnZone.dataset.dropLabel = selectionMode !== "single"
+                ? "Drop here to remove from the gallery"
                 : artist
                     ? `Drop here to credit to ${artist.displayedAs}`
-                    : 'Choose an artist in the crystal ball first';
-            returnZone.classList.add('can-return');
+                    : "Choose an artist in the crystal ball first";
+            returnZone.classList.add("can-return");
         });
-        library.element.addEventListener('dragend', () => {
+        library.element.addEventListener("dragend", () => {
             blockLibraryClicks();
             clearReturnDrag();
         });
@@ -172,26 +172,26 @@ export const CrystalSiteProjector = siteController => {
         const toWork = artwork => ({
             id: artwork.id,
             title: artwork.displayedAs,
-            src: artwork.pictureUrl === PSEUDO_URL ? '' : artwork.pictureUrl,
+            src: artwork.pictureUrl === PSEUDO_URL ? "" : artwork.pictureUrl,
             alt: artwork.displayedAs
         });
 
         const centeredArtist = () => artists.get(artistRing.getCenteredId());
 
-        const CREDIT_HINT = 'To credit: draw a card, centre an artist in the ball, then press Credit ' +
-            '(or drag the card onto the ball). To remove a credit: pick an artwork floating ' +
-            'around the ball, then press Remove credit (or drag it into this list).';
+        const CREDIT_HINT = "To credit: draw a card, centre an artist in the ball, then press Credit " +
+            "(or drag the card onto the ball). To remove a credit: pick an artwork floating " +
+            "around the ball, then press Remove credit (or drag it into this list).";
 
-        const creditButton = document.createElement('button');
-        creditButton.type = 'button';
-        creditButton.className = 'credit-button';
+        const creditButton = document.createElement("button");
+        creditButton.type = "button";
+        creditButton.className = "credit-button";
 
-        const uncreditButton = document.createElement('button');
-        uncreditButton.type = 'button';
-        uncreditButton.className = 'credit-button';
+        const uncreditButton = document.createElement("button");
+        uncreditButton.type = "button";
+        uncreditButton.className = "credit-button";
 
-        const creditHint = document.createElement('p');
-        creditHint.className = 'credit-hint';
+        const creditHint = document.createElement("p");
+        creditHint.className = "credit-hint";
 
         let drawnWork = null;            // gallery card picked for crediting
         let pickedCreditedWork = null;   // floating artwork picked for removing its credit
@@ -199,11 +199,11 @@ export const CrystalSiteProjector = siteController => {
 
         const updateCreditButton = () => {
             const artist = centeredArtist();
-            creditButton.textContent = artist ? `Credit to ${artist.displayedAs}` : 'Credit to an artist';
+            creditButton.textContent = artist ? `Credit to ${artist.displayedAs}` : "Credit to an artist";
             creditButton.disabled = !drawnWork || !artist;
             uncreditButton.textContent = pickedCreditedWork
                 ? `Remove credit: ${pickedCreditedWork.title}`
-                : 'Remove credit';
+                : "Remove credit";
             uncreditButton.disabled = !pickedCreditedWork;
             // One button at a time: "Remove credit" while a floating artwork is picked,
             // otherwise "Credit to …".
@@ -246,7 +246,7 @@ export const CrystalSiteProjector = siteController => {
             const requestId = ++galleryRequestId;
             drawnWork = null;
 
-            if (selectionMode !== 'single') {
+            if (selectionMode !== "single") {
                 library.actions.replaceChildren();
                 library.showCollection();
                 return;
@@ -257,11 +257,11 @@ export const CrystalSiteProjector = siteController => {
                 if (requestId !== galleryRequestId) return;
 
                 library.showDeck({
-                    name: 'Uncredited artworks',
-                    description: 'not credited to any artist yet',
-                    emptyMessage: 'Every artwork is credited to an artist.',
-                    cardHint: 'To credit it, drag it onto the crystal ball. ' +
-                        'The artist in the middle of the ball gets the credit.',
+                    name: "Uncredited artworks",
+                    description: "not credited to any artist yet",
+                    emptyMessage: "Every artwork is credited to an artist.",
+                    cardHint: "To credit it, drag it onto the crystal ball. " +
+                        "The artist in the middle of the ball gets the credit.",
                     works: uncredited.map(toWork)
                 });
                 creditHint.textContent = CREDIT_HINT;
@@ -275,9 +275,9 @@ export const CrystalSiteProjector = siteController => {
                 console.error("Uncredited artworks could not be loaded:", error);
                 library.actions.replaceChildren();
                 library.showDeck({
-                    name: 'Uncredited artworks',
+                    name: "Uncredited artworks",
                     works: [],
-                    emptyMessage: 'Uncredited artworks could not be loaded.'
+                    emptyMessage: "Uncredited artworks could not be loaded."
                 });
             }
         };
@@ -285,7 +285,7 @@ export const CrystalSiteProjector = siteController => {
         const creditWork = async workId => {
             const artist = centeredArtist();
             if (!artist) {
-                library.announce('Choose an artist in the crystal ball first.');
+                library.announce("Choose an artist in the crystal ball first.");
                 return false;
             }
 
@@ -308,7 +308,7 @@ export const CrystalSiteProjector = siteController => {
                 return true;
             } catch (error) {
                 console.error("Artwork could not be credited:", error);
-                library.announce('The artwork could not be credited.');
+                library.announce("The artwork could not be credited.");
                 return false;
             }
         };
@@ -332,14 +332,14 @@ export const CrystalSiteProjector = siteController => {
                 await refreshGallery();
                 showArtworks();
 
-                const message = `${artwork.displayedAs} is no longer credited to ${names || 'this artist'}.` +
-                    (stillCredited ? ' It is still credited to another artist.' : '');
+                const message = `${artwork.displayedAs} is no longer credited to ${names || "this artist"}.` +
+                    (stillCredited ? " It is still credited to another artist." : "");
                 creditHint.textContent = message;
                 library.announce(message);
                 return true;
             } catch (error) {
                 console.error("Credit could not be removed:", error);
-                library.announce('The credit could not be removed.');
+                library.announce("The credit could not be removed.");
                 return false;
             }
         };
@@ -349,16 +349,16 @@ export const CrystalSiteProjector = siteController => {
             const id = String(pickedCreditedWork.id);
             await uncreditWork(id);
             // Focus the artwork's card in the uncredited list, if it landed there.
-            const heading = library.element.querySelector('h2');
+            const heading = library.element.querySelector("h2");
             heading.tabIndex = -1;
-            const card = [...library.element.querySelectorAll('.tarot-card')]
+            const card = [...library.element.querySelectorAll(".tarot-card")]
                 .find(candidate => candidate.dataset.workId === id);
             (card ?? heading).focus({preventScroll: true});
         };
 
         // Drawing (clicking / Enter on) a card picks it for the credit button.
-        library.element.addEventListener('artworkselect', event => {
-            if (selectionMode !== 'single') return;
+        library.element.addEventListener("artworkselect", event => {
+            if (selectionMode !== "single") return;
             clearOrbitPick();
             drawnWork = event.detail.work;
             updateCreditButton();
@@ -368,9 +368,9 @@ export const CrystalSiteProjector = siteController => {
             if (!drawnWork) return;
             await creditWork(drawnWork.id);
             // The credited card is gone and the button is disabled: move focus into the deck.
-            const heading = library.element.querySelector('h2');
+            const heading = library.element.querySelector("h2");
             heading.tabIndex = -1;
-            (library.element.querySelector('.tarot-card[draggable="true"]') ?? heading)
+            (library.element.querySelector(".tarot-card[draggable=true]") ?? heading)
                 .focus({preventScroll: true});
         };
 
@@ -470,7 +470,7 @@ export const CrystalSiteProjector = siteController => {
         crystalSection.querySelector(".orb-area")
             .addEventListener("dragstart", event => {
                 if (!(event.target instanceof Element) ||
-                    !event.target.closest('.artwork-card')) event.preventDefault();
+                    !event.target.closest(".artwork-card")) event.preventDefault();
             });
 
         siteController.onSelection(({entityName, entity}) => {
