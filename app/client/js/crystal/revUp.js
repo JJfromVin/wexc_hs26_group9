@@ -9,7 +9,7 @@ import {createClickBlocker} from "./clickBlocker.js";
 
 export { createRevUp }
 
-const REVUP_CONFIG = {
+const CONFIG = {
     // Energy & motion
     SPEED_MIN: 3,            // items/s while spinning at energy ≈ 0
     SPEED_MAX: 24,           // items/s at energy 1
@@ -42,32 +42,40 @@ const REVUP_CONFIG = {
     RING_RADIUS: 128
 };
 
-const SCALES = [1, 0.84, 0.55, 0.3];
-const OPAC = [1, 0.78, 0.3, 0];
-const OPAC_WILD = [0.9, 0.75, 0.5, 0];
+// Size and opacity of a flying name, by its distance from the middle (0, 1, 2, 3 slots)
+const NAME_SCALE = [1, 0.84, 0.55, 0.3];
+const NAME_OPACITY = [1, 0.78, 0.3, 0];
+const NAME_OPACITY_WILD = [0.9, 0.75, 0.5, 0];
 const GLYPHS = "✦✧⋆☾◇◈∴ΔΣΩΞψ*+ABCDEFGHKMNRSTVXZ";
-const SIZE = 340;           // coordinate system of the effect layer
-const ITEM_COUNT = 7;
+const LAYER_SIZE = 340;     // coordinate system of the effect layer
+const FLYING_NAME_COUNT = 7;
 
-const mod = (a, n) => ((a % n) + n) % n;
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, x) => {
-    const t = clamp((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
+// remainder that is never negative: mod(-1, 7) = 6, while -1 % 7 = -1
+const mod = (value, count) => ((value % count) + count) % count;
+// keeps value between min and max
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+// the point at fraction (0..1) of the way from "from" to "to"
+const lerp = (from, to, fraction) => from + (to - from) * fraction;
+// 0 below start, 1 above end, a soft S-curve in between
+const smoothstep = (start, end, value) => {
+    const fraction = clamp((value - start) / (end - start), 0, 1);
+    return fraction * fraction * (3 - 2 * fraction);
 };
-const table = (arr, a) => {
-    const i = Math.min(Math.floor(a), arr.length - 2);
-    return lerp(arr[i], arr[i + 1], clamp(a - i, 0, 1));
+// value at a fractional position of the list, e.g. 1.5 = halfway between values[1] and values[2]
+const interpolate = (values, at) => {
+    const i = Math.min(Math.floor(at), values.length - 2);
+    return lerp(values[i], values[i + 1], clamp(at - i, 0, 1));
 };
-const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-const rndGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-const scramble = (s, p) =>
-    [...s].map(ch => ch !== " " && Math.random() < p ? rndGlyph() : ch).join("");
-const decode = (s, t) => {
-    const n = s.length;
-    return [...s]
-        .map((ch, i) => (i / n < t || ch === " ") ? ch : rndGlyph())
+const pickRandom = values => values[Math.floor(Math.random() * values.length)];
+const randomGlyph = () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+// replaces each letter with a random glyph, with the given chance (0..1)
+const scramble = (text, chance) =>
+    [...text].map(ch => ch !== " " && Math.random() < chance ? randomGlyph() : ch).join("");
+// shows the text from the left up to progress (0..1), random glyphs after that
+const decode = (text, progress) => {
+    const textLength = text.length;
+    return [...text]
+        .map((ch, i) => (i / textLength < progress || ch === " ") ? ch : randomGlyph())
         .join("");
 };
 
@@ -86,9 +94,8 @@ const createRevUp = ({
     ballElement, ringElement, rootElement, getArtists, getCenteredId, isSelected, getArtist,
     onLanded, onDragStart = () => {}
 }) => {
-    const P = REVUP_CONFIG;
-    const speed = e => P.SPEED_MIN + (P.SPEED_MAX - P.SPEED_MIN) * e;
-    const mq = matchMedia("(prefers-reduced-motion: reduce)");
+    const spinSpeed = energyLevel => CONFIG.SPEED_MIN + (CONFIG.SPEED_MAX - CONFIG.SPEED_MIN) * energyLevel;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
     /* ---------- DOM ---------- */
     const layer = document.createElement("div");
@@ -105,54 +112,54 @@ const createRevUp = ({
     const mist = layer.querySelector(".rev-mist");
     const swirl = layer.querySelector(".rev-swirl");
     const band = layer.querySelector(".rev-band");
-    const itemsEl = layer.querySelector(".rev-items");
-    const cv = layer.querySelector(".rev-fx");
-    const ctx = cv.getContext("2d");
+    const namesLayer = layer.querySelector(".rev-items");
+    const canvas = layer.querySelector(".rev-fx");
+    const ctx = canvas.getContext("2d");
 
-    const els = Array.from({length: ITEM_COUNT}, () => {
-        const d = document.createElement("div");
-        d.className = "rev-item";
-        d.slot = null;
-        d.dec = null;
-        itemsEl.append(d);
-        return d;
+    const nameElements = Array.from({length: FLYING_NAME_COUNT}, () => {
+        const element = document.createElement("div");
+        element.className = "rev-item";
+        element.slot = null;
+        element.decodeStart = null;
+        namesLayer.append(element);
+        return element;
     });
 
-    const live = document.createElement("div");
-    live.className = "rev-live";
-    live.setAttribute("aria-live", "polite");
-    rootElement.append(live);
+    const liveRegion = document.createElement("div");
+    liveRegion.className = "rev-live";
+    liveRegion.setAttribute("aria-live", "polite");
+    rootElement.append(liveRegion);
 
-    const announce = msg => {
-        live.textContent = "";
-        setTimeout(() => { live.textContent = msg; }, 30);
+    const announce = message => {
+        liveRegion.textContent = "";
+        setTimeout(() => { liveRegion.textContent = message; }, 30);
     };
 
-    const fit = () => {
-        const k = ballElement.clientWidth / SIZE || 1;
-        layer.style.setProperty("--rev-k", k);
-        const scale = Math.min(3, (devicePixelRatio || 1) * k);
-        cv.width = cv.height = Math.round(SIZE * scale);
+    const fitToBall = () => {
+        const ballScale = ballElement.clientWidth / LAYER_SIZE || 1;
+        layer.style.setProperty("--rev-k", ballScale);
+        const scale = Math.min(3, (devicePixelRatio || 1) * ballScale);
+        canvas.width = canvas.height = Math.round(LAYER_SIZE * scale);
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
     };
-    new ResizeObserver(fit).observe(ballElement);
-    fit();
+    new ResizeObserver(fitToBall).observe(ballElement);
+    fitToBall();
 
     /* ---------- State ---------- */
     let artists = [];
     let selectedIndexes = new Set();
-    let pos = 0, E = 0, dir = 1, state = "idle"; // idle|spinning|landing|settling
+    let position = 0, energy = 0, direction = 1, state = "idle"; // idle|spinning|landing|settling
     let centeredSlot = 0, centeredIndex = 0;
-    let slotMap = new Map();
-    let landingSlot = null, target = null, land = null;
-    let kick = 0, swirlA = 0, mistA = 0, lastPos = 0;
-    let rmBusy = false, linger = 0, flashUntil = 0;
-    let raf = 0, last = 0, spawnAcc = 0;
-    const parts = [];
+    let indexBySlot = new Map();
+    let landingSlot = null, targetIndex = null, glide = null;
+    let kick = 0, swirlAngle = 0, mistAngle = 0, lastPosition = 0;
+    let fadeBusy = false, effectsUntil = 0, flashUntil = 0;
+    let frameRequest = 0, lastFrameTime = 0, sparklesDue = 0;
+    const sparkles = [];
 
     const artistCount = () => artists.length;
     const artistName = i => artists[i].displayedAs;
-    const restingIndexAt = s => mod(centeredIndex + (s - centeredSlot), artistCount());
+    const restingIndexAt = slot => mod(centeredIndex + (slot - centeredSlot), artistCount());
     // where the shuffle may land: not selected, not the artist in the middle now
     const landingCandidates = () => [...Array(artistCount()).keys()]
         .filter(i => !selectedIndexes.has(i) && i !== centeredIndex);
@@ -167,28 +174,28 @@ const createRevUp = ({
         );
     };
 
-    const artistIndexAt = s => {
-        if (slotMap.has(s)) return slotMap.get(s);
-        if (state === "idle") return restingIndexAt(s);
-        let it;
-        if (landingSlot !== null && Math.abs(s - landingSlot) <= 3) {
-            it = mod(target + (s - landingSlot), artistCount());   // real neighbours
+    const artistIndexAt = slot => {
+        if (indexBySlot.has(slot)) return indexBySlot.get(slot);
+        if (state === "idle") return restingIndexAt(slot);
+        let index;
+        if (landingSlot !== null && Math.abs(slot - landingSlot) <= 3) {
+            index = mod(targetIndex + (slot - landingSlot), artistCount());   // real neighbours
         } else {
-            it = pick(fillerCandidates());                        // stirred names
+            index = pickRandom(fillerCandidates());                          // stirred names
         }
-        slotMap.set(s, it);
-        return it;
+        indexBySlot.set(slot, index);
+        return index;
     };
 
     /* ---------- Physics ---------- */
-    const startShuffle = d => {
-        const base = Math.round(pos);
-        slotMap.clear();
-        for (let k = -4; k <= 4; k++) slotMap.set(base + k, restingIndexAt(base + k));
+    const startShuffle = newDirection => {
+        const currentSlot = Math.round(position);
+        indexBySlot.clear();
+        for (let k = -4; k <= 4; k++) indexBySlot.set(currentSlot + k, restingIndexAt(currentSlot + k));
         state = "spinning";
-        dir = d;
+        direction = newDirection;
         landingSlot = null;
-        itemsEl.classList.remove("gone");
+        namesLayer.classList.remove("gone");
         ringElement.classList.add("revving");
         rootElement.setAttribute("aria-busy", "true");
         announce("Shuffling…");
@@ -201,96 +208,98 @@ const createRevUp = ({
         setTimeout(() => ballElement.classList.remove("rev-wobble"), 450);
     };
 
+    // how far the ring will still travel with the energy it has now
     const predictStop = () => {
-        let e = E, d = 0;
+        let remainingEnergy = energy, distance = 0;
         const dt = 1 / 240;
-        while (e >= P.SNAP_AT) {
-            d += speed(e) * dt;
-            e -= (P.DAMPING * e + P.FRICTION) * dt;
+        while (remainingEnergy >= CONFIG.SNAP_AT) {
+            distance += spinSpeed(remainingEnergy) * dt;
+            remainingEnergy -= (CONFIG.DAMPING * remainingEnergy + CONFIG.FRICTION) * dt;
         }
-        return d + speed(e) * P.GLIDE_S / 2;
+        return distance + spinSpeed(remainingEnergy) * CONFIG.GLIDE_S / 2;
     };
 
-    const commit = () => {
-        target = pick(landingCandidates());
-        let s = Math.round(pos + dir * predictStop());
-        if (dir * (s - pos) < P.MIN_AHEAD) {
-            s = dir > 0
-                ? Math.ceil(pos + P.MIN_AHEAD)
-                : Math.floor(pos - P.MIN_AHEAD);
+    // decides where the ring stops: a random candidate, placed far enough ahead
+    const chooseTarget = () => {
+        targetIndex = pickRandom(landingCandidates());
+        let slot = Math.round(position + direction * predictStop());
+        if (direction * (slot - position) < CONFIG.MIN_AHEAD) {
+            slot = direction > 0
+                ? Math.ceil(position + CONFIG.MIN_AHEAD)
+                : Math.floor(position - CONFIG.MIN_AHEAD);
         }
-        landingSlot = s;
+        landingSlot = slot;
         for (let k = -3; k <= 3; k++) {
-            if (Math.abs(s + k - pos) > 3.5) slotMap.delete(s + k);
+            if (Math.abs(slot + k - position) > 3.5) indexBySlot.delete(slot + k);
         }
     };
 
     const startLanding = () => {
-        const D = (landingSlot + dir * P.OVERSHOOT) - pos;
-        const v = speed(E);
-        land = {
-            from: pos, D, t: 0, st: 0,
-            T: clamp(2 * Math.abs(D) / v, P.GLIDE_MIN_S, P.GLIDE_MAX_S)
+        const distance = (landingSlot + direction * CONFIG.OVERSHOOT) - position;
+        const speedNow = spinSpeed(energy);
+        glide = {
+            from: position, distance, elapsed: 0, settleElapsed: 0,
+            duration: clamp(2 * Math.abs(distance) / speedNow, CONFIG.GLIDE_MIN_S, CONFIG.GLIDE_MAX_S)
         };
         state = "landing";
     };
 
-    const burst = () => {
+    const burstSparkles = () => {
         for (let i = 0; i < 18; i++) {
-            parts.push({
-                a: Math.random() * 6.283, r: 8, va: 0,
-                vr: 90 + Math.random() * 90, age: 0,
-                life: 0.55 + Math.random() * 0.3, s: 1 + Math.random() * 1.6
+            sparkles.push({
+                angle: Math.random() * 6.283, radius: 8, angularSpeed: 0,
+                radialSpeed: 90 + Math.random() * 90, age: 0,
+                life: 0.55 + Math.random() * 0.3, size: 1 + Math.random() * 1.6
             });
         }
     };
 
     const finishLanding = now => {
-        const idx = target;
+        const landedIndex = targetIndex;
         state = "idle";
-        pos = 0;
-        E = 0;
+        position = 0;
+        energy = 0;
         centeredSlot = 0;
-        centeredIndex = idx;
-        slotMap.clear();
+        centeredIndex = landedIndex;
+        indexBySlot.clear();
         landingSlot = null;
         ringElement.classList.remove("revving");
         rootElement.removeAttribute("aria-busy");
-        itemsEl.classList.add("gone");
+        namesLayer.classList.add("gone");
 
         band.classList.add("flash");
         flashUntil = now + 450;
-        linger = now + 800;
-        burst();
+        effectsUntil = now + 800;
+        burstSparkles();
 
-        const artist = getArtist(artists[idx].id) ?? artists[idx];
+        const artist = getArtist(artists[landedIndex].id) ?? artists[landedIndex];
         onLanded(artist);
         announce(`Landed on ${artist.displayedAs}. Press Enter to choose.`);
     };
 
     const step = (dt, now) => {
         const decay = () => {
-            E = Math.max(0, E - (P.DAMPING * E + P.FRICTION) * dt);
+            energy = Math.max(0, energy - (CONFIG.DAMPING * energy + CONFIG.FRICTION) * dt);
         };
 
         if (state === "spinning") {
-            pos += dir * speed(E) * dt;
+            position += direction * spinSpeed(energy) * dt;
             decay();
-            if (landingSlot === null && E < P.COMMIT_AT) commit();
-            if (E < P.SNAP_AT) startLanding();
+            if (landingSlot === null && energy < CONFIG.COMMIT_AT) chooseTarget();
+            if (energy < CONFIG.SNAP_AT) startLanding();
         } else if (state === "landing") {
-            land.t += dt;
-            const u = clamp(land.t / land.T, 0, 1);
-            pos = land.from + land.D * (1 - (1 - u) * (1 - u));
+            glide.elapsed += dt;
+            const progress = clamp(glide.elapsed / glide.duration, 0, 1);
+            position = glide.from + glide.distance * (1 - (1 - progress) * (1 - progress));
             decay();
-            if (u >= 1) state = "settling";
+            if (progress >= 1) state = "settling";
         } else if (state === "settling") {
-            land.st += dt;
-            const u = clamp(land.st / P.SETTLE_S, 0, 1);
-            pos = lerp(land.from + land.D, landingSlot,
-                0.5 - 0.5 * Math.cos(Math.PI * u));
+            glide.settleElapsed += dt;
+            const progress = clamp(glide.settleElapsed / CONFIG.SETTLE_S, 0, 1);
+            position = lerp(glide.from + glide.distance, landingSlot,
+                0.5 - 0.5 * Math.cos(Math.PI * progress));
             decay();
-            if (u >= 1) finishLanding(now);
+            if (progress >= 1) finishLanding(now);
         }
         kick *= Math.exp(-dt * 7);
 
@@ -302,7 +311,7 @@ const createRevUp = ({
 
     /* ---------- Reduced motion ---------- */
     const reducedShuffle = () => {
-        if (rmBusy || state !== "idle") return;
+        if (fadeBusy || state !== "idle") return;
 
         snapshot();
         const candidates = landingCandidates();
@@ -311,7 +320,7 @@ const createRevUp = ({
             return;
         }
 
-        rmBusy = true;
+        fadeBusy = true;
         rootElement.setAttribute("aria-busy", "true");
         announce("Shuffling…");
 
@@ -319,7 +328,7 @@ const createRevUp = ({
         ringElement.style.opacity = "0";
 
         setTimeout(() => {
-            const artist = artists[pick(candidates)];
+            const artist = artists[pickRandom(candidates)];
             onLanded(artist);
             ringElement.style.transition = "opacity .2s ease";
             ringElement.style.opacity = "1";
@@ -327,7 +336,7 @@ const createRevUp = ({
             announce(`Landed on ${artist.displayedAs}. Press Enter to choose.`);
 
             setTimeout(() => {
-                rmBusy = false;
+                fadeBusy = false;
                 ringElement.style.transition = "";
                 ringElement.style.opacity = "";
             }, 220);
@@ -335,48 +344,49 @@ const createRevUp = ({
     };
 
     /* ---------- Sparkles ---------- */
-    const spawn = (e, dt) => {
-        spawnAcc += 70 * Math.pow(e, 1.5) * dt;
-        while (spawnAcc >= 1 && parts.length < 140) {
-            spawnAcc--;
-            parts.push({
-                a: Math.random() * 6.283,
-                r: 140 + Math.random() * 25,
-                va: dir * (1.2 + 3.5 * e) * (0.5 + Math.random() * 0.5),
-                vr: -(25 + 90 * e) * (0.6 + Math.random() * 0.4),
+    const spawnSparkles = (energyLevel, dt) => {
+        sparklesDue += 70 * Math.pow(energyLevel, 1.5) * dt;
+        while (sparklesDue >= 1 && sparkles.length < 140) {
+            sparklesDue--;
+            sparkles.push({
+                angle: Math.random() * 6.283,
+                radius: 140 + Math.random() * 25,
+                angularSpeed: direction * (1.2 + 3.5 * energyLevel) * (0.5 + Math.random() * 0.5),
+                radialSpeed: -(25 + 90 * energyLevel) * (0.6 + Math.random() * 0.4),
                 age: 0, life: 0.8 + Math.random() * 0.7,
-                s: 0.8 + Math.random() * 1.8
+                size: 0.8 + Math.random() * 1.8
             });
         }
     };
 
-    const drawParts = dt => {
-        ctx.clearRect(0, 0, SIZE, SIZE);
-        for (let i = parts.length - 1; i >= 0; i--) {
-            const p = parts[i];
-            p.age += dt;
-            p.a += p.va * dt;
-            p.r += p.vr * dt;
-            if (p.age > p.life || p.r < 4) {
-                parts.splice(i, 1);
+    // each sparkle is a four-pointed star: a tall and a wide diamond
+    const drawSparkles = dt => {
+        ctx.clearRect(0, 0, LAYER_SIZE, LAYER_SIZE);
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+            const sparkle = sparkles[i];
+            sparkle.age += dt;
+            sparkle.angle += sparkle.angularSpeed * dt;
+            sparkle.radius += sparkle.radialSpeed * dt;
+            if (sparkle.age > sparkle.life || sparkle.radius < 4) {
+                sparkles.splice(i, 1);
                 continue;
             }
-            const x = SIZE / 2 + Math.cos(p.a) * p.r;
-            const y = SIZE / 2 + Math.sin(p.a) * p.r;
-            ctx.globalAlpha = Math.sin(Math.PI * p.age / p.life);
+            const x = LAYER_SIZE / 2 + Math.cos(sparkle.angle) * sparkle.radius;
+            const y = LAYER_SIZE / 2 + Math.sin(sparkle.angle) * sparkle.radius;
+            ctx.globalAlpha = Math.sin(Math.PI * sparkle.age / sparkle.life);
             ctx.fillStyle = Math.random() < 0.15 ? "#F4F1FF" : "#B9A6FF";
             ctx.beginPath();
-            ctx.moveTo(x, y - p.s * 2);
-            ctx.lineTo(x + p.s * 0.5, y);
-            ctx.lineTo(x, y + p.s * 2);
-            ctx.lineTo(x - p.s * 0.5, y);
+            ctx.moveTo(x, y - sparkle.size * 2);
+            ctx.lineTo(x + sparkle.size * 0.5, y);
+            ctx.lineTo(x, y + sparkle.size * 2);
+            ctx.lineTo(x - sparkle.size * 0.5, y);
             ctx.closePath();
             ctx.fill();
             ctx.beginPath();
-            ctx.moveTo(x - p.s * 2, y);
-            ctx.lineTo(x, y + p.s * 0.5);
-            ctx.lineTo(x + p.s * 2, y);
-            ctx.lineTo(x, y - p.s * 0.5);
+            ctx.moveTo(x - sparkle.size * 2, y);
+            ctx.lineTo(x, y + sparkle.size * 0.5);
+            ctx.lineTo(x + sparkle.size * 2, y);
+            ctx.lineTo(x, y - sparkle.size * 0.5);
             ctx.closePath();
             ctx.fill();
         }
@@ -385,88 +395,87 @@ const createRevUp = ({
 
     /* ---------- Render ---------- */
     const render = (dt, now) => {
-        const e = E;
-        const wild = smooth(0.55, 1, e);
-        const vel = (pos - lastPos) / Math.max(dt, 1e-3);
-        lastPos = pos;
-        const base = Math.round(pos);
-        const blur = 2.4 * smooth(0.35, 1, e);
-        const streak = 7 * smooth(0.2, 1, e);
-        const p = 0.85 * smooth(0.3, 0.95, e);
+        const wild = smoothstep(0.55, 1, energy);
+        const velocity = (position - lastPosition) / Math.max(dt, 1e-3);
+        lastPosition = position;
+        const centerSlot = Math.round(position);
+        const blur = 2.4 * smoothstep(0.35, 1, energy);
+        const streak = 7 * smoothstep(0.2, 1, energy);
+        const scrambleChance = 0.85 * smoothstep(0.3, 0.95, energy);
 
-        els.forEach((el, i) => {
-            const s = base + i - 3;
-            const off = s - pos;
-            const a = Math.abs(off);
-            const nm = artistName(artistIndexAt(s));
+        nameElements.forEach((element, i) => {
+            const slot = centerSlot + i - 3;
+            const offset = slot - position;
+            const distance = Math.abs(offset);
+            const realName = artistName(artistIndexAt(slot));
 
-            if (el.slot !== s) {
-                el.slot = s; el.base = nm; el.dec = null; el.next = 0;
-            } else if (el.base !== nm) {
-                el.base = nm; el.dec = now;     // resolve to real neighbour
+            if (element.slot !== slot) {
+                element.slot = slot; element.shownName = realName; element.decodeStart = null; element.nextScrambleAt = 0;
+            } else if (element.shownName !== realName) {
+                element.shownName = realName; element.decodeStart = now;     // resolve to real neighbour
             }
 
-            const y = P.RING_RADIUS
-                * Math.sin(clamp(off * 0.5, -1.55, 1.55));
-            el.style.transform =
-                `translateY(${y}px) scale(${table(SCALES, a)})`;
-            el.style.opacity =
-                lerp(table(OPAC, a), table(OPAC_WILD, a), wild);
-            el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
-            el.style.textShadow = streak > 0.2
+            const y = CONFIG.RING_RADIUS
+                * Math.sin(clamp(offset * 0.5, -1.55, 1.55));
+            element.style.transform =
+                `translateY(${y}px) scale(${interpolate(NAME_SCALE, distance)})`;
+            element.style.opacity =
+                lerp(interpolate(NAME_OPACITY, distance), interpolate(NAME_OPACITY_WILD, distance), wild);
+            element.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
+            element.style.textShadow = streak > 0.2
                 ? `0 ${streak}px ${streak}px rgba(185,166,255,.45),`
                 + `0 ${-streak}px ${streak}px rgba(185,166,255,.45)`
                 : "";
 
-            let txt = nm;
-            if (el.dec !== null) {
-                const t = (now - el.dec) / P.DECODE_MS;
-                if (t >= 1) el.dec = null; else txt = decode(nm, t);
-            } else if (p > 0.01) {
-                if (now > el.next) {
-                    el.scr = scramble(nm, p);
-                    el.next = now + lerp(90, 40, e);
+            let text = realName;
+            if (element.decodeStart !== null) {
+                const progress = (now - element.decodeStart) / CONFIG.DECODE_MS;
+                if (progress >= 1) element.decodeStart = null; else text = decode(realName, progress);
+            } else if (scrambleChance > 0.01) {
+                if (now > element.nextScrambleAt) {
+                    element.scrambledText = scramble(realName, scrambleChance);
+                    element.nextScrambleAt = now + lerp(90, 40, energy);
                 }
-                txt = el.scr;
+                text = element.scrambledText;
             }
-            if (el.textContent !== txt) el.textContent = txt;
+            if (element.textContent !== text) element.textContent = text;
         });
 
-        ballElement.style.setProperty("--rev-glow-r", (12 + 48 * e) + "px");
-        ballElement.style.setProperty("--rev-glow-a", (0.25 + 0.5 * e).toFixed(3));
+        ballElement.style.setProperty("--rev-glow-r", (12 + 48 * energy) + "px");
+        ballElement.style.setProperty("--rev-glow-a", (0.25 + 0.5 * energy).toFixed(3));
 
-        swirlA += vel * 14 * dt;
-        swirl.style.transform = `rotate(${swirlA}deg)`;
-        swirl.style.opacity = 0.55 * smooth(0.25, 0.8, e);
+        swirlAngle += velocity * 14 * dt;
+        swirl.style.transform = `rotate(${swirlAngle}deg)`;
+        swirl.style.opacity = 0.55 * smoothstep(0.25, 0.8, energy);
 
-        mistA += (4 + 40 * e) * dt;
-        mist.style.opacity = 0.15 + 0.4 * e;
-        mist.style.transform = `rotate(${mistA}deg) scale(${1 + 0.08 * e})`;
+        mistAngle += (4 + 40 * energy) * dt;
+        mist.style.opacity = 0.15 + 0.4 * energy;
+        mist.style.transform = `rotate(${mistAngle}deg) scale(${1 + 0.08 * energy})`;
 
         band.style.opacity = state === "idle" ? "" : 1 - 0.5 * wild;
 
-        const j = wild * 1.6;                     // ±0.8 px shake
+        const shake = wild * 1.6;                 // ±0.8 px shake
         ballElement.style.transform =
-            `translate(${(Math.random() - .5) * j}px,${(Math.random() - .5) * j}px)`
-            + ` scale(${1 + 0.03 * kick}) rotate(${dir * 3 * kick}deg)`;
+            `translate(${(Math.random() - .5) * shake}px,${(Math.random() - .5) * shake}px)`
+            + ` scale(${1 + 0.03 * kick}) rotate(${direction * 3 * kick}deg)`;
 
-        spawn(e, dt);
-        drawParts(dt);
+        spawnSparkles(energy, dt);
+        drawSparkles(dt);
     };
 
-    const activeNow = now =>
-        state !== "idle" || parts.length > 0 || now < linger;
+    const isAnimating = now =>
+        state !== "idle" || sparkles.length > 0 || now < effectsUntil;
 
     const loop = now => {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
+        const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+        lastFrameTime = now;
         step(dt, now);
         render(dt, now);
 
-        if (activeNow(now)) {
-            raf = requestAnimationFrame(loop);
+        if (isAnimating(now)) {
+            frameRequest = requestAnimationFrame(loop);
         } else {
-            raf = 0;
+            frameRequest = 0;
             layer.classList.remove("on");
             band.classList.remove("flash");
             ballElement.classList.remove("rev-active");
@@ -477,60 +486,61 @@ const createRevUp = ({
     };
 
     const wake = () => {
-        if (raf) return;
+        if (frameRequest) return;
         layer.classList.add("on");
         ballElement.classList.add("rev-active");
-        last = performance.now();
-        raf = requestAnimationFrame(loop);
+        lastFrameTime = performance.now();
+        frameRequest = requestAnimationFrame(loop);
     };
 
     /* ---------- Public inputs ---------- */
-    const isBusy = () => state !== "idle" || rmBusy;
+    const isBusy = () => state !== "idle" || fadeBusy;
 
-    const impulse = (raw, d = 1) => {
-        if (mq.matches) {
+    // adds energy (strength 0..1) and spins in the given direction (1 or -1)
+    const impulse = (strength, newDirection = 1) => {
+        if (reducedMotion.matches) {
             reducedShuffle();
             return;
         }
 
         if (state === "idle") {
-            if (rmBusy) return;
+            if (fadeBusy) return;
             snapshot();
             if (artists.length < 2 || landingCandidates().length === 0) {
                 wobble();
                 return;
             }
-            pos = 0;
+            position = 0;
             centeredSlot = 0;
-            startShuffle(d);
+            startShuffle(newDirection);
         } else if (state === "landing" || state === "settling") {
             state = "spinning";
         }
 
         landingSlot = null;                      // new energy re-opens the draw
-        E = Math.min(1, E + raw * Math.pow(1 - clamp(E, 0, 1), P.REV_LIMIT));
+        energy = Math.min(1, energy + strength * Math.pow(1 - clamp(energy, 0, 1), CONFIG.REV_LIMIT));
         kick = 1;
         wake();
     };
 
-    let lastKey = 0;
+    let lastKeyTime = 0;
 
     /** @returns true if the key was consumed */
-    const handleKey = ev => {
-        if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
-            ev.preventDefault();
+    const handleKey = event => {
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
             const now = performance.now();
-            if (ev.repeat && now - lastKey < P.KEY_REPEAT_MS) return true;
-            lastKey = now;
+            if (event.repeat && now - lastKeyTime < CONFIG.KEY_REPEAT_MS) return true;
+            lastKeyTime = now;
             impulse(
-                ev.repeat ? P.KEY_REPEAT_IMPULSE : P.KEY_IMPULSE,
-                ev.key === "ArrowRight" ? 1 : -1
+                event.repeat ? CONFIG.KEY_REPEAT_IMPULSE : CONFIG.KEY_IMPULSE,
+                event.key === "ArrowRight" ? 1 : -1
             );
             return true;
         }
 
-        if (ev.key === "Escape" && state === "spinning") {
-            E = Math.min(E, P.COMMIT_AT - 0.001);
+        if (event.key === "Escape" && state === "spinning") {
+            energy = Math.min(energy, CONFIG.COMMIT_AT - 0.001);
             return true;
         }
 
@@ -538,94 +548,94 @@ const createRevUp = ({
     };
 
     /* ---------- Swipe input ---------- */
-    let tr = null;
+    let swipe = null;
     const blockOrbClicks = createClickBlocker(ballElement);
 
-    ballElement.addEventListener("pointerdown", ev => {
-        if (!ev.isPrimary || ev.button !== 0) return;
-        tr = {
-            id: ev.pointerId,
-            startX: ev.clientX, startY: ev.clientY,
-            refX: ev.clientX, refY: ev.clientY,
-            dir: 0, captured: false, fired: false,
-            samples: [{t: ev.timeStamp, x: ev.clientX}]
+    ballElement.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        swipe = {
+            id: event.pointerId,
+            startX: event.clientX, startY: event.clientY,
+            refX: event.clientX, refY: event.clientY,
+            direction: 0, captured: false, fired: false,
+            samples: [{t: event.timeStamp, x: event.clientX}]
         };
     });
 
-    ballElement.addEventListener("pointermove", ev => {
-        if (!tr || ev.pointerId !== tr.id) return;
+    ballElement.addEventListener("pointermove", event => {
+        if (!swipe || event.pointerId !== swipe.id) return;
 
-        const x = ev.clientX, y = ev.clientY, now = ev.timeStamp;
+        const x = event.clientX, y = event.clientY, now = event.timeStamp;
 
-        tr.samples.push({t: now, x});
+        swipe.samples.push({t: now, x});
         while (
-            tr.samples.length > 2 &&
-            now - tr.samples[1].t >= P.SWIPE_SAMPLE_MS
+            swipe.samples.length > 2 &&
+            now - swipe.samples[1].t >= CONFIG.SWIPE_SAMPLE_MS
         ) {
-            tr.samples.shift();
+            swipe.samples.shift();
         }
 
         if (
-            !tr.captured &&
-            Math.abs(x - tr.startX) > 12 &&
-            Math.abs(x - tr.startX) > Math.abs(y - tr.startY)
+            !swipe.captured &&
+            Math.abs(x - swipe.startX) > 12 &&
+            Math.abs(x - swipe.startX) > Math.abs(y - swipe.startY)
         ) {
-            tr.captured = true;
-            ballElement.setPointerCapture(ev.pointerId);
+            swipe.captured = true;
+            ballElement.setPointerCapture(event.pointerId);
             onDragStart();
         }
 
-        let dx = x - tr.refX;
+        let dx = x - swipe.refX;
 
-        if (tr.dir !== 0 && dx * tr.dir > 0) {   // still travelling on
-            tr.refX = x;
-            tr.refY = y;
+        if (swipe.direction !== 0 && dx * swipe.direction > 0) {   // still travelling on
+            swipe.refX = x;
+            swipe.refY = y;
             return;
         }
 
-        const dy = y - tr.refY;
-        dx = x - tr.refX;
+        const dy = y - swipe.refY;
+        dx = x - swipe.refX;
 
         if (
-            Math.abs(dx) < P.SWIPE_MIN_PX ||
-            Math.abs(dx) < P.SWIPE_AXIS_RATIO * Math.abs(dy)
+            Math.abs(dx) < CONFIG.SWIPE_MIN_PX ||
+            Math.abs(dx) < CONFIG.SWIPE_AXIS_RATIO * Math.abs(dy)
         ) {
             return;
         }
 
-        const s0 = tr.samples[0];
-        const vx = (x - s0.x) / Math.max(1, now - s0.t);
+        const oldestSample = swipe.samples[0];
+        const speedX = (x - oldestSample.x) / Math.max(1, now - oldestSample.t);
 
         if (
-            Math.abs(vx) < P.SWIPE_MIN_SPEED ||
-            Math.sign(vx) !== Math.sign(dx)
+            Math.abs(speedX) < CONFIG.SWIPE_MIN_SPEED ||
+            Math.sign(speedX) !== Math.sign(dx)
         ) {
             return;
         }
 
-        const raw = clamp(
-            P.SWIPE_BASE_IMPULSE
-            + P.SWIPE_SPEED_GAIN * (Math.abs(vx) - P.SWIPE_MIN_SPEED),
-            P.SWIPE_BASE_IMPULSE,
-            P.SWIPE_MAX_IMPULSE
+        const strength = clamp(
+            CONFIG.SWIPE_BASE_IMPULSE
+            + CONFIG.SWIPE_SPEED_GAIN * (Math.abs(speedX) - CONFIG.SWIPE_MIN_SPEED),
+            CONFIG.SWIPE_BASE_IMPULSE,
+            CONFIG.SWIPE_MAX_IMPULSE
         );
 
-        tr.dir = Math.sign(dx);
-        tr.refX = x;
-        tr.refY = y;
-        tr.fired = true;
-        impulse(raw, tr.dir);
+        swipe.direction = Math.sign(dx);
+        swipe.refX = x;
+        swipe.refY = y;
+        swipe.fired = true;
+        impulse(strength, swipe.direction);
     });
 
-    const endPointer = ev => {
-        if (!tr || ev.pointerId !== tr.id) return;
-        if (ballElement.hasPointerCapture(ev.pointerId)) {
-            ballElement.releasePointerCapture(ev.pointerId);
+    const endPointer = event => {
+        if (!swipe || event.pointerId !== swipe.id) return;
+        if (ballElement.hasPointerCapture(event.pointerId)) {
+            ballElement.releasePointerCapture(event.pointerId);
         }
-        if (tr.captured || tr.fired) {
+        if (swipe.captured || swipe.fired) {
             blockOrbClicks();
         }
-        tr = null;
+        swipe = null;
     };
 
     ballElement.addEventListener("pointerup", endPointer);
