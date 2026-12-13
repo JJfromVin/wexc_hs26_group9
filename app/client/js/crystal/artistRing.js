@@ -9,10 +9,11 @@ const MIN_MS_BETWEEN_RING_STEPS = 120;  // fast scrolling moves the ring at most
 /**
  * The artist names inside the crystal ball: the centred one and its neighbours.
  * Browse with the mouse wheel or ArrowUp/ArrowDown, click a name to centre it.
+ * Clicking anywhere else in the ball gives the ring the keyboard focus, so the keys work right away.
  * Hold the centred name, or press Enter/Space on the ring, to (de)select it.
  * The ring only shows artists and reports what the user wants; selecting is up to the caller.
  * @param { HTMLElement } ringEl - the .artist-ring list
- * @param { HTMLElement } orb    - the ball, it receives the wheel
+ * @param { HTMLElement } orb    - the ball, it receives the wheel and the clicks that focus the ring
  * @param { Object } options
  * @param { () => Array<Object> } options.getArtists   - all artists, in ring order
  * @param { (id: string) => boolean } options.isSelected
@@ -164,6 +165,14 @@ const createArtistRing = (ringEl, orb, {
             previousMoveTime = now;
         }
     }, {passive: false});                                       // passive: false, so preventDefault works
+
+    // On release (pointerup): the browser moves the focus when the button goes down, so focusing
+    // on release is not undone by it. It also runs after a swipe over the ball.
+    orb.addEventListener("pointerup", event => {
+        if (ringEl.contains(document.activeElement)) return;      // a name or the ring has it already
+        if (event.target.closest("button")) return;                 // a name: it takes the focus itself
+        ringEl.focus({preventScroll: true});
+    });
 
     ringEl.addEventListener("keydown", event => {
         if (interceptKey(event)) return;
