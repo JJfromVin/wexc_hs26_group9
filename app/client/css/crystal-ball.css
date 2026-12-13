@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600&display=swap');
-
 /* Crystal ball page: page layout, the ball, and dragging artworks between ball and gallery.
    Explorer and workbench: workbench.css. Gallery (tarot deck): artist-library.css. */
 
@@ -8,6 +6,39 @@
    ========================================================================== */
 
 /* ---------- Colours and fonts ---------- */
+/* Fraunces (headings) and Inter (text), as local files: no request to Google, works offline. */
+@font-face {
+    font-family: 'Fraunces';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/fraunces-600.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("fonts/inter-400.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("fonts/inter-500.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("fonts/inter-600.ttf") format("truetype");
+}
+
 :root {
     /* Variables of the course template */
     --clr-bg-dark: #14112a;
