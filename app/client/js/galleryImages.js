@@ -11,7 +11,7 @@ const titleFromFileName = fileName =>
         .replace(/\.[^.]+$/, "")
         .replace(/[-_]+/g, " ")
         .trim()
-        .replace(/\b\p{L}/gu, ch => ch.toUpperCase());
+        .replace(/(?<![\p{L}\p{N}])\p{L}/gu, ch => ch.toUpperCase());
 
 /**
  * Adds every picture listed in img/gallery.json as an artwork that belongs
