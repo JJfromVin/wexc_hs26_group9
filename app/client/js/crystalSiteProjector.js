@@ -25,11 +25,11 @@ const CrystalSiteProjector = siteController => {
         header.querySelector("h1").textContent = "Crystal ball";
 
         const [crystalSection] = dom(`
-            <section class="crystal-selector" aria-label="Artist selection">
+            <section class="crystal-ball" aria-label="Artist selection">
                 <div class="orb-area">
                     <div class="orb-stage">
                         <div class="orb">
-                            <ul class="item-ring"
+                            <ul class="artist-ring"
                                 tabindex="0"
                                 aria-label="Artists: browse with the arrow keys, select with Enter">
                                 <li class="placeholder">
@@ -46,7 +46,7 @@ const CrystalSiteProjector = siteController => {
                     <div class="stand">
                         <div class="stand-neck" aria-hidden="true"></div>
 
-                        <div class="selection-mode"
+                        <div class="mode-switch"
                              role="group"
                              aria-label="Selection mode"
                              title="Drag sideways or click to switch">
@@ -72,8 +72,8 @@ const CrystalSiteProjector = siteController => {
         `);
 
         const orb = crystalSection.querySelector(".orb");
-        const ring = crystalSection.querySelector(".item-ring");
-        const modeRing = crystalSection.querySelector(".selection-mode");
+        const ring = crystalSection.querySelector(".artist-ring");
+        const modeRing = crystalSection.querySelector(".mode-switch");
 
         // ---------- State ----------
 

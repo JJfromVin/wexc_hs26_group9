@@ -155,12 +155,12 @@ body > header .login {
 }
 
 /* ---------- Crystal ball section: ball on the left, gallery on the right ---------- */
-.crystal-selector,
-.crystal-selector * {
+.crystal-ball,
+.crystal-ball * {
     box-sizing: border-box;
 }
 
-.crystal-selector {
+.crystal-ball {
     grid-column: 1 / -1;
 
     display: grid;
@@ -172,7 +172,7 @@ body > header .login {
     padding: 48px 24px;
 }
 
-.crystal-selector .orb-area {
+.crystal-ball .orb-area {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -185,14 +185,14 @@ body > header .login {
 }
 
 /* pictures in the ball cannot be dragged on their own (artwork cards are dragged as a whole) */
-.crystal-selector .orb-area img {
+.crystal-ball .orb-area img {
     -webkit-user-drag: none;
     user-drag: none;
     pointer-events: none;
 }
 
 /* Ball on the left, gallery on the right; stacked below 900 px. */
-main > .crystal-selector {
+main > .crystal-ball {
     grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
     align-items: start;
     gap: 48px;
@@ -200,7 +200,7 @@ main > .crystal-selector {
 }
 
 @media (max-width: 900px) {
-    main > .crystal-selector {
+    main > .crystal-ball {
         grid-template-columns: minmax(0, 1fr);
         gap: 32px;
     }
@@ -208,14 +208,14 @@ main > .crystal-selector {
 
 /* Keep the ball in view while a long gallery scrolls, so cards can always be dropped back on it. */
 @media (min-width: 901px) and (min-height: 760px) {
-    main > .crystal-selector > .orb-area {
+    main > .crystal-ball > .orb-area {
         position: sticky;
         top: 24px;
     }
 }
 
 /* The gallery panel is the size container for the 3 / 2 / 1 column breakpoints. */
-.crystal-selector > .artist-library {
+.crystal-ball > .artist-library {
     container-type: inline-size;
     container-name: tarot-library;
     align-self: start;
@@ -235,7 +235,7 @@ main > .crystal-selector {
    ========================================================================== */
 
 /* ---------- Stage: the ball with the artworks floating around it ---------- */
-.crystal-selector .orb-stage {
+.crystal-ball .orb-stage {
     position: relative;
     width: min(100%, 440px);
 
@@ -243,12 +243,12 @@ main > .crystal-selector {
     margin-top: 48px;
 }
 
-.crystal-selector .orb-stage > .orb {
+.crystal-ball .orb-stage > .orb {
     width: 100%;
 }
 
 /* ---------- The ball ---------- */
-.crystal-selector .orb {
+.crystal-ball .orb {
     position: relative;
     display: grid;
     place-items: center;
@@ -283,7 +283,7 @@ main > .crystal-selector {
             0 0 80px var(--clr-orb-outer-glow);
 }
 
-.crystal-selector .orb::before {
+.crystal-ball .orb::before {
     content: "";
     position: absolute;
     inset: 13px;
@@ -297,7 +297,7 @@ main > .crystal-selector {
 }
 
 /* ---------- Artist ring: the names in the ball (the scrolling is done in JavaScript) ---------- */
-.crystal-selector .item-ring {
+.crystal-ball .artist-ring {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -318,33 +318,33 @@ main > .crystal-selector {
 
 /* No square box around the list while scrolling it. For keyboard users,
    focus is shown as a round ring that follows the edge of the ball. */
-.crystal-selector .item-ring:focus,
-.crystal-selector .item-ring:focus-visible {
+.crystal-ball .artist-ring:focus,
+.crystal-ball .artist-ring:focus-visible {
     outline: none;
 }
 
-.crystal-selector .orb:has(.item-ring:focus-visible) {
+.crystal-ball .orb:has(.artist-ring:focus-visible) {
     outline: 2px solid var(--clr-accent);
     outline-offset: 6px;
 }
 
-.crystal-selector .placeholder {
+.crystal-ball .placeholder {
     color: var(--clr-muted);
 }
 
-.crystal-selector .placeholder:hover,
-.crystal-selector .data-item:hover {
+.crystal-ball .placeholder:hover,
+.crystal-ball .artist-item:hover {
     background: transparent;
 }
 
 /* ---------- Artist buttons ---------- */
-.crystal-selector .data-item {
+.crystal-ball .artist-item {
     flex-shrink: 0;
     width: 100%;
     padding: 0;
 }
 
-.crystal-selector .data-item button {
+.crystal-ball .artist-item button {
     width: 100%;
     padding: 10px 16px;
 
@@ -360,17 +360,17 @@ main > .crystal-selector {
     cursor: pointer;
 }
 
-.crystal-selector .data-item button:hover {
+.crystal-ball .artist-item button:hover {
     background: var(--clr-item-hover);
 }
 
-.crystal-selector .data-item button:focus-visible {
+.crystal-ball .artist-item button:focus-visible {
     outline: 2px solid var(--clr-accent);
     outline-offset: 2px;
 }
 
 /* Middle position */
-.crystal-selector .data-item.focused button {
+.crystal-ball .artist-item.focused button {
     min-height: 54px;
 
     border-color: var(--clr-accent);
@@ -383,44 +383,44 @@ main > .crystal-selector {
 }
 
 /* Direct neighbours */
-.crystal-selector .data-item.adjacent {
+.crystal-ball .artist-item.adjacent {
     width: 84%;
     opacity: 0.78;
 }
 
-.crystal-selector .data-item.adjacent button {
+.crystal-ball .artist-item.adjacent button {
     min-height: 40px;
     padding: 7px 12px;
     font-size: 15px;
 }
 
 /* Outer positions */
-.crystal-selector .data-item.distant {
+.crystal-ball .artist-item.distant {
     width: 68%;
     opacity: 0.42;
 }
 
-.crystal-selector .data-item.distant button {
+.crystal-ball .artist-item.distant button {
     min-height: 30px;
     padding: 5px 10px;
     font-size: 12px;
 }
 
 /* Gold marks the artists that are actually selected. */
-.crystal-selector .data-item button[aria-pressed="true"] {
+.crystal-ball .artist-item button[aria-pressed="true"] {
     color: var(--clr-selected);
 }
 
 /* ---------- Stand with the BOND/DREAM switch ---------- */
 
 /* Wide stand */
-.crystal-selector .stand {
+.crystal-ball .stand {
     position: relative;
     width: min(280px, 90%);
     margin-top: -7px;
 }
 
-.crystal-selector .stand-neck {
+.crystal-ball .stand-neck {
     width: 72%;
     height: 32px;
     margin: 0 auto;
@@ -436,7 +436,7 @@ main > .crystal-selector {
 }
 
 /* BOND/DREAM switch, set into the stand */
-.crystal-selector .selection-mode {
+.crystal-ball .mode-switch {
     position: relative;
     isolation: isolate;
 
@@ -466,12 +466,12 @@ main > .crystal-selector {
     touch-action: pan-y;
 }
 
-.crystal-selector .selection-mode.is-dragging {
+.crystal-ball .mode-switch.is-dragging {
     cursor: grabbing;
 }
 
 /* Moving highlight */
-.crystal-selector .mode-indicator {
+.crystal-ball .mode-indicator {
     position: absolute;
     z-index: 0;
 
@@ -492,14 +492,14 @@ main > .crystal-selector {
     pointer-events: none;
 }
 
-.crystal-selector .selection-mode:has(
+.crystal-ball .mode-switch:has(
     [data-mode="multi"][aria-pressed="true"]
 ) .mode-indicator {
     transform: translateX(100%);
 }
 
 /* BOND/DREAM buttons */
-.crystal-selector .selection-mode button {
+.crystal-ball .mode-switch button {
     position: relative;
     z-index: 1;
 
@@ -523,12 +523,12 @@ main > .crystal-selector {
     touch-action: pan-y;
 }
 
-.crystal-selector .selection-mode button[aria-pressed="true"] {
+.crystal-ball .mode-switch button[aria-pressed="true"] {
     color: var(--clr-fg-light);
     font-weight: 600;
 }
 
-.crystal-selector .selection-mode button:focus-visible {
+.crystal-ball .mode-switch button:focus-visible {
     outline: 2px solid var(--clr-accent);
     outline-offset: 1px;
 }
@@ -536,7 +536,7 @@ main > .crystal-selector {
 /* ---------- Floating artwork cards ---------- */
 
 /* Lies over the ball without blocking it. */
-.crystal-selector .artwork-orbit {
+.crystal-ball .artwork-orbit {
     position: absolute;
     inset: 0;
     z-index: 2;
@@ -548,7 +548,7 @@ main > .crystal-selector {
     pointer-events: none;
 }
 
-.crystal-selector .floating-artwork {
+.crystal-ball .floating-artwork {
     position: absolute;
     width: 86px;
     padding: 0;
@@ -557,12 +557,12 @@ main > .crystal-selector {
     pointer-events: auto; /* the orbit lets clicks through, its cards catch them */
 }
 
-.crystal-selector .floating-artwork:hover {
+.crystal-ball .floating-artwork:hover {
     background: transparent;
 }
 
 /* The card: a small picture frame */
-.crystal-selector .artwork-card {
+.crystal-ball .artwork-card {
     margin: 0;
     padding: 5px;
 
@@ -578,7 +578,7 @@ main > .crystal-selector {
     animation-delay: var(--float-delay, 0s);
 }
 
-.crystal-selector .artwork-card img {
+.crystal-ball .artwork-card img {
     display: block;
     width: 100%;
     height: 78px;
@@ -588,7 +588,7 @@ main > .crystal-selector {
     pointer-events: none;
 }
 
-.crystal-selector .artwork-card figcaption {
+.crystal-ball .artwork-card figcaption {
     padding: 6px 3px 3px;
 
     color: var(--clr-fg-light);
@@ -599,13 +599,13 @@ main > .crystal-selector {
     overflow-wrap: anywhere;
 }
 
-.crystal-selector .artwork-card.without-image {
+.crystal-ball .artwork-card.without-image {
     display: grid;
     place-items: center;
     min-height: 78px;
 }
 
-.crystal-selector .artwork-message {
+.crystal-ball .artwork-message {
     position: absolute;
     top: -36px;
     left: 0;
@@ -632,23 +632,23 @@ main > .crystal-selector {
 
 /* Names slide in when browsing, selection pulses,
    dwell shows a 0.5s progress bar. */
-.crystal-selector .data-item {
+.crystal-ball .artist-item {
     animation: ring-in 260ms ease-out;
 }
 
-.crystal-selector .item-ring[data-dir="down"] .data-item {
+.crystal-ball .artist-ring[data-dir="down"] .artist-item {
     --ring-from: 18px;
 }
 
-.crystal-selector .item-ring[data-dir="up"] .data-item {
+.crystal-ball .artist-ring[data-dir="up"] .artist-item {
     --ring-from: -18px;
 }
 
-.crystal-selector .data-item.focused button[aria-pressed="true"]:not(.dwelling) {
+.crystal-ball .artist-item.focused button[aria-pressed="true"]:not(.dwelling) {
     animation: select-pulse 400ms ease-out;
 }
 
-.crystal-selector .data-item button.dwelling {
+.crystal-ball .artist-item button.dwelling {
     background-image: linear-gradient(
             var(--clr-accent),
             var(--clr-accent)
@@ -681,29 +681,29 @@ main > .crystal-selector {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .crystal-selector .data-item,
-    .crystal-selector .data-item.focused button[aria-pressed="true"]:not(.dwelling),
-    .crystal-selector .data-item button.dwelling {
+    .crystal-ball .artist-item,
+    .crystal-ball .artist-item.focused button[aria-pressed="true"]:not(.dwelling),
+    .crystal-ball .artist-item button.dwelling {
         animation: none;
     }
 
-    .crystal-selector .artwork-card {
+    .crystal-ball .artwork-card {
         animation: none;
     }
 
-    .crystal-selector .mode-indicator {
+    .crystal-ball .mode-indicator {
         transition: none;
     }
 }
 
 /* ---------- Rev-up shuffle ---------- */
-.crystal-selector .item-ring.revving {
+.crystal-ball .artist-ring.revving {
     opacity: 0;
     pointer-events: none;
     transition: opacity .12s ease;
 }
 
-.crystal-selector .orb.rev-active {
+.crystal-ball .orb.rev-active {
     box-shadow:
             inset 0 0 45px var(--clr-orb-inner-glow),
             inset -15px -12px 40px var(--clr-orb-shadow),
@@ -712,7 +712,7 @@ main > .crystal-selector {
 }
 
 /* Effect layer: fixed 340px coordinate system, scaled to the ball */
-.crystal-selector .rev-layer {
+.crystal-ball .rev-layer {
     display: none;
     position: absolute;
     left: 50%;
@@ -724,11 +724,11 @@ main > .crystal-selector {
     pointer-events: none;
 }
 
-.crystal-selector .rev-layer.on {
+.crystal-ball .rev-layer.on {
     display: block;
 }
 
-.crystal-selector .rev-mist {
+.crystal-ball .rev-mist {
     position: absolute;
     inset: -10%;
     opacity: .15;
@@ -738,7 +738,7 @@ main > .crystal-selector {
             radial-gradient(ellipse at 72% 30%, rgba(139,127,214,.45), transparent 50%);
 }
 
-.crystal-selector .rev-swirl {
+.crystal-ball .rev-swirl {
     position: absolute;
     inset: -25%;
     opacity: 0;
@@ -754,7 +754,7 @@ main > .crystal-selector {
     );
 }
 
-.crystal-selector .rev-band {
+.crystal-ball .rev-band {
     position: absolute;
     left: 11%;
     right: 11%;
@@ -767,22 +767,22 @@ main > .crystal-selector {
     transition: box-shadow .35s ease;
 }
 
-.crystal-selector .rev-band.flash {
+.crystal-ball .rev-band.flash {
     box-shadow: 0 0 30px rgba(185,166,255,.85),
                 inset 0 0 18px rgba(185,166,255,.4);
 }
 
-.crystal-selector .rev-items {
+.crystal-ball .rev-items {
     position: absolute;
     inset: 0;
     transition: opacity .2s ease;
 }
 
-.crystal-selector .rev-items.gone {
+.crystal-ball .rev-items.gone {
     opacity: 0;
 }
 
-.crystal-selector .rev-item {
+.crystal-ball .rev-item {
     position: absolute;
     left: 0;
     right: 0;
@@ -798,7 +798,7 @@ main > .crystal-selector {
     will-change: transform, opacity, filter;
 }
 
-.crystal-selector .rev-fx {
+.crystal-ball .rev-fx {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -806,7 +806,7 @@ main > .crystal-selector {
 }
 
 /* Empty pool: wobble only */
-.crystal-selector .orb.rev-wobble {
+.crystal-ball .orb.rev-wobble {
     animation: rev-wobble 450ms ease-in-out;
 }
 
@@ -817,7 +817,7 @@ main > .crystal-selector {
     70%      { transform: rotate(-1deg); }
 }
 
-.crystal-selector .rev-live {
+.crystal-ball .rev-live {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -827,7 +827,7 @@ main > .crystal-selector {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .crystal-selector .orb.rev-wobble {
+    .crystal-ball .orb.rev-wobble {
         animation: none;
     }
 }
@@ -837,18 +837,18 @@ main > .crystal-selector {
    ========================================================================== */
 
 /* ---------- Gallery as drop target, while an artwork is dragged from the ball ---------- */
-.crystal-selector > .artist-library.can-drop {
+.crystal-ball > .artist-library.can-drop {
     outline-color: var(--accent);
 }
 
-.crystal-selector > .artist-library.is-drop-over {
+.crystal-ball > .artist-library.is-drop-over {
     outline: 2px solid var(--selected);
     box-shadow: inset 0 0 40px rgba(242, 193, 78, .12);
 }
 
 /* ---------- Floating artwork cards as drag sources ---------- */
 
-.crystal-selector button.artwork-card {
+.crystal-ball button.artwork-card {
     display: block;
     width: 100%;
     min-width: 0;
@@ -863,33 +863,33 @@ main > .crystal-selector {
     user-select: none;
 }
 
-.crystal-selector button.artwork-card:hover,
-.crystal-selector button.artwork-card:focus-visible,
-.crystal-selector button.artwork-card.is-dragging {
+.crystal-ball button.artwork-card:hover,
+.crystal-ball button.artwork-card:focus-visible,
+.crystal-ball button.artwork-card.is-dragging {
     animation-play-state: paused;
 }
 
-.crystal-selector button.artwork-card:active {
+.crystal-ball button.artwork-card:active {
     cursor: grabbing;
 }
 
-.crystal-selector button.artwork-card:focus-visible {
+.crystal-ball button.artwork-card:focus-visible {
     outline: 2px solid var(--clr-accent);
     outline-offset: 4px;
 }
 
-.crystal-selector button.artwork-card.is-dragging {
+.crystal-ball button.artwork-card.is-dragging {
     opacity: .55;
 }
 
 /* Single mode: artwork picked for "Remove credit". */
-.crystal-selector button.artwork-card[aria-pressed="true"] {
+.crystal-ball button.artwork-card[aria-pressed="true"] {
     border-color: var(--clr-selected);
     box-shadow: 0 0 0 1px var(--clr-selected), 0 0 24px rgba(242, 193, 78, .45);
     animation-play-state: paused;
 }
 
-.crystal-selector .artwork-card .artwork-caption {
+.crystal-ball .artwork-card .artwork-caption {
     display: block;
     padding: 6px 3px 3px;
     font-size: 10px;
@@ -900,17 +900,17 @@ main > .crystal-selector {
 
 /* ---------- Return zone: drop a gallery card on the ball (BOND: credit it, DREAM: remove it) ---------- */
 
-.crystal-selector .orb-stage.can-return > .orb {
+.crystal-ball .orb-stage.can-return > .orb {
     outline: 2px dashed var(--clr-accent);
     outline-offset: 8px;
 }
 
-.crystal-selector .orb-stage.is-return-over > .orb {
+.crystal-ball .orb-stage.is-return-over > .orb {
     outline: 2px solid var(--clr-selected);
     outline-offset: 8px;
 }
 
-.crystal-selector .orb-stage.can-return::after {
+.crystal-ball .orb-stage.can-return::after {
     /* Set by the projector: "remove" in multi mode, "credit to …" in single mode. */
     content: attr(data-drop-label);
     position: absolute;
@@ -935,7 +935,7 @@ main > .crystal-selector {
    ========================================================================== */
 
 @media (max-width: 900px) {
-    .crystal-selector {
+    .crystal-ball {
         grid-template-columns: minmax(0, 440px);
         gap: 32px;
     }
@@ -948,42 +948,42 @@ main > .crystal-selector {
 }
 
 @media (max-width: 480px) {
-    .crystal-selector {
+    .crystal-ball {
         padding: 32px 12px;
     }
 
-    .crystal-selector .item-ring {
+    .crystal-ball .artist-ring {
         width: 78%;
         gap: 8px;
     }
 
-    .crystal-selector .data-item.focused button {
+    .crystal-ball .artist-item.focused button {
         min-height: 44px;
         padding: 7px 10px;
         font-size: 16px;
     }
 
-    .crystal-selector .data-item.adjacent button {
+    .crystal-ball .artist-item.adjacent button {
         min-height: 32px;
         padding: 5px 8px;
         font-size: 13px;
     }
 
-    .crystal-selector .data-item.distant button {
+    .crystal-ball .artist-item.distant button {
         min-height: 26px;
         padding: 3px 6px;
         font-size: 11px;
     }
 
-    .crystal-selector .floating-artwork {
+    .crystal-ball .floating-artwork {
         width: 64px;
     }
 
-    .crystal-selector .artwork-card img {
+    .crystal-ball .artwork-card img {
         height: 56px;
     }
 
-    .crystal-selector .artwork-card figcaption {
+    .crystal-ball .artwork-card figcaption {
         font-size: 9px;
     }
 }

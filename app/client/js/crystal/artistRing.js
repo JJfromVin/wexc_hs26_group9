@@ -11,7 +11,7 @@ const MIN_MS_BETWEEN_RING_STEPS = 120;  // fast scrolling moves the ring at most
  * Browse with the mouse wheel or ArrowUp/ArrowDown, click a name to centre it.
  * Hold the centred name, or press Enter/Space on the ring, to (de)select it.
  * The ring only shows artists and reports what the user wants; selecting is up to the caller.
- * @param { HTMLElement } ringEl - the .item-ring list
+ * @param { HTMLElement } ringEl - the .artist-ring list
  * @param { HTMLElement } orb    - the ball, it receives the wheel
  * @param { Object } options
  * @param { () => Array<Object> } options.getArtists   - all artists, in ring order
@@ -70,7 +70,7 @@ const createArtistRing = (ringEl, orb, {
 
         visibleArtists.forEach(({artist, distance}) => {
             const item = document.createElement("li");
-            item.className = "data-item";
+            item.className = "artist-item";
             item.classList.add(distance === 0 ? "focused" : distance === 1 ? "adjacent" : "distant");
 
             const button = document.createElement("button");

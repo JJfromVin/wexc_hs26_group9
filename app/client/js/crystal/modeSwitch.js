@@ -8,7 +8,7 @@ const SWIPE_PX_TO_SWITCH_MODE  = 30;  // swipe length that switches the mode
 /**
  * The BOND/DREAM switch on the stand of the crystal ball.
  * Click a button, or swipe sideways: right → DREAM ("multi"), left → BOND ("single").
- * @param { HTMLElement } modeRing - the .selection-mode element with the [data-mode] buttons
+ * @param { HTMLElement } modeRing - the .mode-switch element with the [data-mode] buttons
  * @param { (mode: "single" | "multi") => void } onModeChange - called after a button was chosen
  */
 const createModeSwitch = (modeRing, onModeChange) => {
