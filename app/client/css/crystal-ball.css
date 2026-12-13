@@ -1,28 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600&display=swap');
 
-/* Farben und Schriften */
+/* Colours and fonts */
 :root {
-    /* Variablen der Projektvorlage */
+    /* Variables of the course template */
     --clr-bg-dark: #14112a;
     --clr-bg-half: #30284e;
     --clr-fg-light: #f4f1ff;
     --clr-accent: #b9a6ff;
     --clr-attention: #ff92b5;
 
-    /* Oberflächen und Text */
+    /* Surfaces and text */
     --clr-surface: #221d3f;
     --clr-surface-highlight: #292245;
     --clr-muted: #9c95c2;
     --clr-border: #383052;
     --clr-selected: #f2c14e;
 
-    /* Künstler-Buttons */
+    /* Artist buttons */
     --clr-item-bg: #8b7fd650;
     --clr-item-hover: #8b7fd680;
     --clr-item-glow: #b9a6ff30;
     --clr-remove-hover: #14112a18;
 
-    /* Kristallkugel */
+    /* Crystal ball */
     --clr-orb-border: #b9a6ff80;
     --clr-orb-ring: #b9a6ff15;
     --clr-orb-reflection: #f4f1ff55;
@@ -33,7 +33,7 @@
     --clr-orb-shadow: #0a0817a0;
     --clr-orb-outer-glow: #8b7fd610;
 
-    /* Sockel */
+    /* Stand */
     --clr-stand-edge: #292243;
     --clr-stand-center: #504367;
     --clr-stand-border: #6c5e8a;
@@ -44,12 +44,12 @@
     --sidebar-width: 260px;
     --layout-gap: 24px;
 
-    /* Schriften */
+    /* Fonts */
     --font-base: 'Inter', Arial, sans-serif;
     --font-heading: 'Fraunces', Georgia, serif;
 }
 
-/* Bestehende Anwendung */
+/* Existing application */
 body {
     background: var(--clr-bg-dark);
     color: var(--clr-fg-light);
@@ -71,7 +71,7 @@ summary::marker {
     color: var(--clr-accent);
 }
 
-/* Seitenlayout: feste Navigation, flexibel schrumpfender Editor */
+/* Page layout: fixed navigation, editor shrinks as needed */
 main,
 main * {
     box-sizing: border-box;
@@ -92,7 +92,7 @@ main > * {
     min-width: 0;
 }
 
-/* Kristallkugel und Auswahlkarte */
+/* Crystal ball and selection card */
 .crystal-selector,
 .crystal-selector * {
     box-sizing: border-box;
@@ -117,7 +117,7 @@ main > * {
     min-width: 0;
 }
 
-/* Kristallkugel */
+/* Crystal ball */
 .crystal-selector .orb {
     position: relative;
     display: grid;
@@ -162,8 +162,8 @@ main > * {
     pointer-events: none;
 }
 
-/* Künstlerpositionen in der Kugel.
-   Das Durchblättern wird im JavaScript gesteuert. */
+/* Artist positions in the ball.
+   The scrolling is done in JavaScript. */
 .crystal-selector .item-ring {
     display: flex;
     flex-direction: column;
@@ -204,7 +204,7 @@ main > * {
     background: transparent;
 }
 
-/* Künstler-Buttons */
+/* Artist buttons */
 .crystal-selector .data-item {
     flex-shrink: 0;
     width: 100%;
@@ -236,7 +236,7 @@ main > * {
     outline-offset: 2px;
 }
 
-/* Mittlere Position */
+/* Middle position */
 .crystal-selector .data-item.focused button {
     min-height: 54px;
 
@@ -249,7 +249,7 @@ main > * {
     font-weight: 600;
 }
 
-/* Direkte Nachbarn */
+/* Direct neighbours */
 .crystal-selector .data-item.adjacent {
     width: 84%;
     opacity: 0.78;
@@ -261,7 +261,7 @@ main > * {
     font-size: 15px;
 }
 
-/* Äußere Positionen */
+/* Outer positions */
 .crystal-selector .data-item.distant {
     width: 68%;
     opacity: 0.42;
@@ -273,12 +273,12 @@ main > * {
     font-size: 12px;
 }
 
-/* Gold markiert tatsächlich ausgewählte Künstler. */
+/* Gold marks the artists that are actually selected. */
 .crystal-selector .data-item button[aria-pressed="true"] {
     color: var(--clr-selected);
 }
 
-/* Breiter Sockel */
+/* Wide stand */
 .crystal-selector .stand {
     position: relative;
     width: min(280px, 90%);
@@ -300,7 +300,7 @@ main > * {
     clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
 }
 
-/* Single-/Multi-Ring direkt im Sockel */
+/* Single/multi ring set into the stand */
 .crystal-selector .selection-mode {
     position: relative;
     isolation: isolate;
@@ -335,7 +335,7 @@ main > * {
     cursor: grabbing;
 }
 
-/* Bewegliche Hervorhebung */
+/* Moving highlight */
 .crystal-selector .mode-indicator {
     position: absolute;
     z-index: 0;
@@ -363,7 +363,7 @@ main > * {
     transform: translateX(100%);
 }
 
-/* Beschriftungen im Sockel */
+/* Labels on the stand */
 .crystal-selector .selection-mode button {
     position: relative;
     z-index: 1;
@@ -398,7 +398,7 @@ main > * {
     outline-offset: 1px;
 }
 
-/* Auswahlkarte */
+/* Selection card */
 .crystal-selector .selection {
     min-width: 0;
     padding: 32px;
@@ -433,7 +433,7 @@ main > * {
     font-size: 14px;
 }
 
-/* Ausgewählte Künstler */
+/* Selected artists */
 .crystal-selector .selected-items {
     display: flex;
     flex-direction: column;
@@ -474,7 +474,7 @@ main > * {
     min-width: 0;
 }
 
-/* Künstler aus der Merkliste entfernen */
+/* Remove an artist from the list */
 .crystal-selector .remove-selection {
     flex-shrink: 0;
     width: 30px;
@@ -501,12 +501,12 @@ main > * {
     outline-offset: 2px;
 }
 
-/* Kugel und schwebende Artworks */
+/* Ball and floating artworks */
 .crystal-selector .orb-stage {
     position: relative;
     width: min(100%, 440px);
 
-    /* Platz für Karten, die oben über die Kugel hinausragen. */
+    /* Room for cards that stick out above the ball. */
     margin-top: 48px;
 }
 
@@ -514,7 +514,7 @@ main > * {
     width: 100%;
 }
 
-/* Liegt über der Kugel, blockiert aber ihre Bedienung nicht. */
+/* Lies over the ball without blocking it. */
 .crystal-selector .artwork-orbit {
     position: absolute;
     inset: 0;
@@ -539,7 +539,7 @@ main > * {
     background: transparent;
 }
 
-/* Kleine Bilderrahmen */
+/* Small picture frames */
 .crystal-selector .artwork-card {
     margin: 0;
     padding: 5px;
@@ -593,7 +593,7 @@ main > * {
     text-align: center;
 }
 
-/* Sanftes Schweben an festen Positionen */
+/* Gentle floating at fixed positions */
 @keyframes artwork-float {
     0%,
     100% {
@@ -605,9 +605,9 @@ main > * {
     }
 }
 
-/* Verwaltungsbereich passend zum Crystal-Ball-Design */
+/* Admin area, styled to match the crystal ball */
 
-/* Linke Navigation */
+/* Left navigation */
 main > .boxes {
     width: 100%;
     min-width: 0;
@@ -663,7 +663,7 @@ main > .boxes li.selected {
     color: var(--clr-accent);
 }
 
-/* Formularbereich */
+/* Form area */
 main > section.workbench {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 180px;
@@ -715,7 +715,7 @@ main > section.workbench form > * {
     overflow-wrap: anywhere;
 }
 
-/* Eingabefelder */
+/* Input fields */
 section.workbench input:is([type="text"], [type="url"], [type="date"], [type="email"], [type="number"]) {
     box-sizing: border-box;
     width: 100%;
@@ -776,7 +776,7 @@ section.workbench input[type="submit"]:focus-visible {
     outline-offset: 3px;
 }
 
-/* Speichern hervorheben */
+/* Highlight save */
 section.workbench button[type="submit"],
 section.workbench input[type="submit"] {
     border-color: var(--clr-accent);
@@ -790,7 +790,7 @@ section.workbench input[type="submit"]:hover {
     background: var(--clr-fg-light);
 }
 
-/* Löschen zurückhaltend kennzeichnen */
+/* Mark delete subtly */
 section.workbench #workbenchDelete {
     color: var(--clr-attention);
 }
@@ -799,7 +799,7 @@ section.workbench #workbenchDelete:hover {
     border-color: var(--clr-attention);
 }
 
-/* Beziehungen und Drag-and-drop-Bereiche */
+/* Relations and drag-and-drop areas */
 section.workbench .dropzone {
     min-width: 0;
     padding: 12px;
@@ -846,7 +846,7 @@ section.workbench .dropzone .remove:hover {
     color: var(--clr-attention);
 }
 
-/* Bildvorschau */
+/* Picture preview */
 section.workbench .preview {
     /* Keep the image inside the editor instead of anchoring it outside. */
     position: static;
@@ -876,7 +876,7 @@ section.workbench .preview img {
     border-radius: 10px;
 }
 
-/* Texte ohne aktive Auswahl */
+/* Texts shown without a selection */
 section.workbench .noSelection {
     padding: 40px 16px;
     color: var(--clr-muted);
@@ -887,7 +887,7 @@ section.workbench .readonly {
     opacity: 1;
 }
 
-/* Responsive Anpassungen */
+/* Responsive adjustments */
 @media (max-width: 1100px) {
     main > section.workbench {
         grid-template-columns: minmax(0, 1fr);
@@ -1036,7 +1036,7 @@ section.workbench .readonly {
 }
 
 
-/* Header: Titel mittig im Fenster (nicht in der Spalte), Login rechts */
+/* Header: title centred in the window (not in the column), login on the right */
 body > header {
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
@@ -1088,13 +1088,13 @@ body > header .login {
     justify-self: end;
 }
 
-/* Wischen über die Kugel mischt die Namen */
+/* Swiping over the ball shuffles the names */
 .crystal-selector .orb {
     touch-action: pan-y;
     user-select: none;
 }
 
-/* Kugelbereich nicht markierbar/ziehbar (Kopieren geht in der Liste rechts) */
+/* Ball area cannot be selected or dragged (copy from the list on the right) */
 .crystal-selector .orb-area {
     user-select: none;
     -webkit-user-select: none;
