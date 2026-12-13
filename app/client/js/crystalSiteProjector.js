@@ -3,6 +3,7 @@ import {SiteProjector} from "../../../framework/client/js/projector/siteProjecto
 import {dom} from "../../../framework/client/js/util/dom.js";
 import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
 import {createRevUp} from "./crystalRevUp.js";
+import {PSEUDO_URL} from "./Constants.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -189,7 +190,7 @@ export const CrystalSiteProjector = siteController => {
         const toWork = artwork => ({
             id: artwork.id,
             title: artwork.displayedAs,
-            src: artwork.pictureUrl === 'https://_' ? '' : artwork.pictureUrl,
+            src: artwork.pictureUrl === PSEUDO_URL ? '' : artwork.pictureUrl,
             alt: artwork.displayedAs
         });
 
@@ -505,7 +506,7 @@ export const CrystalSiteProjector = siteController => {
 
                     const pictureUrl = artwork.pictureUrl?.trim();
 
-                    if (pictureUrl && pictureUrl !== "https://_") {
+                    if (pictureUrl && pictureUrl !== PSEUDO_URL) {
                         image.src = pictureUrl;
                         card.append(image);
                     } else {
