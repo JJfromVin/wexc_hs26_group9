@@ -1,7 +1,7 @@
 import {createArtistLibrary} from "./artistLibrary.js";
 import {SiteProjector} from "../../../framework/client/js/projector/siteProjector.js";
 import {dom} from "../../../framework/client/js/util/dom.js";
-import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
+import {ARTIST, ARTWORK} from "./appTypes.js";
 import {createRevUp} from "./crystalRevUp.js";
 import {PSEUDO_URL} from "./Constants.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
@@ -9,6 +9,7 @@ import {createDropZone} from "./crystal/dropZone.js";
 import {createModeSwitch} from "./crystal/modeSwitch.js";
 import {createArtistRing} from "./crystal/artistRing.js";
 import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
+import {CreditController} from "./crystal/creditController.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -237,11 +238,8 @@ export const CrystalSiteProjector = siteController => {
                 : `${work.title} unpicked.`);
         };
 
-        // Resolves to [artist_artwork relations, all artworks], both loaded at the same time.
-        const loadArtworkData = () => Promise.all([
-            siteController.getRelationService(ARTIST_ARTWORK).getAll(),
-            siteController.getEntityService(ARTWORK).getAll()
-        ]);
+        // Reads and writes the credits, see crystal/creditController.js.
+        const creditController = CreditController(siteController);
 
         // Shows the uncredited artworks (single mode) or the collection (multi mode).
         const refreshGallery = async () => {
@@ -255,17 +253,16 @@ export const CrystalSiteProjector = siteController => {
             }
 
             try {
-                const [relations, artworks] = await loadArtworkData();
+                const uncredited = await creditController.uncreditedArtworks();
                 if (requestId !== galleryRequestId) return;
 
-                const credited = new Set(relations.map(relation => relation.artworkId));
                 library.showDeck({
                     name: 'Uncredited artworks',
                     description: 'not credited to any artist yet',
                     emptyMessage: 'Every artwork is credited to an artist.',
                     cardHint: 'To credit it, drag it onto the crystal ball. ' +
                         'The artist in the middle of the ball gets the credit.',
-                    works: artworks.filter(artwork => !credited.has(artwork.id)).map(toWork)
+                    works: uncredited.map(toWork)
                 });
                 creditHint.textContent = CREDIT_HINT;
                 // Only insert once, so a focused credit button keeps its focus.
@@ -293,18 +290,14 @@ export const CrystalSiteProjector = siteController => {
             }
 
             try {
-                const [relations, artworks] = await loadArtworkData();
-                const artwork = artworks.find(candidate => String(candidate.id) === String(workId));
+                const {artwork, credited} = await creditController.credit(workId, artist.id);
                 if (!artwork) return false;
 
-                if (relations.some(relation => relation.artworkId === artwork.id)) {
+                if (!credited) {
                     await refreshGallery();
                     library.announce(`${artwork.displayedAs} is already credited.`);
                     return false;
                 }
-
-                await siteController.getRelationService(ARTIST_ARTWORK)
-                    .add({artistId: artist.id, artworkId: artwork.id});
 
                 await refreshGallery();
                 showArtworks();
@@ -326,24 +319,14 @@ export const CrystalSiteProjector = siteController => {
             if (artistIds.size === 0) return false;
 
             try {
-                const [relations, artworks] = await loadArtworkData();
-                const artwork = artworks.find(candidate => String(candidate.id) === String(workId));
-                if (!artwork) return false;
+                const {artwork, removedArtistIds, stillCredited} =
+                    await creditController.uncredit(workId, artistIds);
+                if (removedArtistIds.length === 0) return false;
 
-                const credits = relations.filter(relation =>
-                    relation.artworkId === artwork.id && artistIds.has(relation.artistId));
-                if (credits.length === 0) return false;
-
-                // Same approach as the framework's connector (relationController.removeByIndex):
-                // relation ids are not reliably unique (workbench-added rows all use "_"),
-                // so remove the exact rows from the relation table instead of by id.
-                credits.forEach(credit => relations.splice(relations.indexOf(credit), 1));
-
-                const names = credits
-                    .map(credit => artists.get(credit.artistId)?.displayedAs)
+                const names = removedArtistIds
+                    .map(artistId => artists.get(artistId)?.displayedAs)
                     .filter(Boolean)
-                    .join(', ');
-                const stillCredited = relations.some(relation => relation.artworkId === artwork.id);
+                    .join(", ");
 
                 pickedCreditedWork = null;
                 await refreshGallery();
@@ -404,16 +387,10 @@ export const CrystalSiteProjector = siteController => {
             artworkOrbit.setBusy(true);
 
             try {
-                const [relations, artworks] = await loadArtworkData();
+                const artworks = await creditController.artworksOf(artistIds);
                 if (requestId !== artworkRequestId) return;
 
-                const artworkIds = new Set(relations
-                    .filter(relation => artistIds.has(relation.artistId))
-                    .map(relation => relation.artworkId));
-
-                artworkOrbit.show(
-                    artworks.filter(artwork => artworkIds.has(artwork.id)).map(toWork),
-                    selectionMode === "multi");
+                artworkOrbit.show(artworks.map(toWork), selectionMode === "multi");
             } catch (error) {
                 if (requestId !== artworkRequestId) return;
                 console.error("Artworks could not be loaded:", error);
