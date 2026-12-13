@@ -1,15 +1,13 @@
-'use strict';
-
 // Original geometric placeholders, embedded as SVG data URLs. No image service.
 // Replace each work.src with your actual artwork URL when connecting real data.
 function placeholder(index) {
     const palettes = [
-        ['#da947e', '#dfbd70', '#3e537d', '#f4dfb1'],
-        ['#e7aa70', '#fae3ae', '#5b6591', '#b14f4f'],
-        ['#9a99bb', '#ebc6a8', '#605078', '#d9b85f'],
-        ['#b0b8b4', '#f1e2c1', '#4f6874', '#b8a052'],
-        ['#dfd5c2', '#f9f0dd', '#242c40', '#c49b55'],
-        ['#d5b98c', '#eedcb4', '#3b4a68', '#b96b50']
+        ["#da947e", "#dfbd70", "#3e537d", "#f4dfb1"],
+        ["#e7aa70", "#fae3ae", "#5b6591", "#b14f4f"],
+        ["#9a99bb", "#ebc6a8", "#605078", "#d9b85f"],
+        ["#b0b8b4", "#f1e2c1", "#4f6874", "#b8a052"],
+        ["#dfd5c2", "#f9f0dd", "#242c40", "#c49b55"],
+        ["#d5b98c", "#eedcb4", "#3b4a68", "#b96b50"]
     ];
     const [bg, light, dark, gold] = palettes[index % palettes.length];
     const motifs = [
@@ -21,49 +19,49 @@ function placeholder(index) {
         `<circle cx="175" cy="155" r="110" fill="${light}"/><path d="M175 75L320 420H30Z" fill="${dark}"/><path d="M175 150L280 400H70Z" fill="${gold}"/><path d="M175 230L240 380H110Z" fill="${bg}"/>`
     ];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="350" height="500" viewBox="0 0 350 500"><rect width="350" height="500" fill="${bg}"/>${motifs[index % motifs.length]}<rect x="16" y="16" width="318" height="468" rx="2" fill="none" stroke="${light}" opacity=".35"/></svg>`;
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
 export const demoArtist = {
-    id: 'demo-artist',
-    name: 'Hilma af Klint',
+    id: "demo-artist",
+    name: "Hilma af Klint",
     works: [
         {
-            id: 'childhood',
-            title: 'The Ten Largest, No. 1, Childhood',
+            id: "childhood",
+            title: "The Ten Largest, No. 1, Childhood",
             src: placeholder(0),
-            alt: 'Abstract placeholder with coral, cream and blue ovals and a winding gold line.'
+            alt: "Abstract placeholder with coral, cream and blue ovals and a winding gold line."
         },
         {
-            id: 'youth',
-            title: 'The Ten Largest, No. 3, Youth',
+            id: "youth",
+            title: "The Ten Largest, No. 3, Youth",
             src: placeholder(1),
-            alt: 'Abstract placeholder with an interlocking blue flower on a warm peach ground.'
+            alt: "Abstract placeholder with an interlocking blue flower on a warm peach ground."
         },
         {
-            id: 'adulthood',
-            title: 'The Ten Largest, No. 7, Adulthood',
+            id: "adulthood",
+            title: "The Ten Largest, No. 7, Adulthood",
             src: placeholder(2),
-            alt: 'Abstract placeholder with lavender circles and a golden triangle.'
+            alt: "Abstract placeholder with lavender circles and a golden triangle."
         },
         {
-            id: 'old-age',
-            title: 'The Ten Largest, No. 9, Old Age',
+            id: "old-age",
+            title: "The Ten Largest, No. 9, Old Age",
             src: placeholder(3),
-            alt: 'Abstract placeholder with concentric oval outlines and two pale and gold circles.'
+            alt: "Abstract placeholder with concentric oval outlines and two pale and gold circles."
         },
         {
-            id: 'swan',
-            title: 'The Swan, No. 17',
+            id: "swan",
+            title: "The Swan, No. 17",
             src: placeholder(4),
-            alt: 'Abstract placeholder with contrasting dark and ivory semicircles.'
+            alt: "Abstract placeholder with contrasting dark and ivory semicircles."
         },
         // DEMO ONLY: remove demoLoading or set it to false to load this normally.
         {
-            id: 'altarpiece',
-            title: 'Altarpiece, No. 1',
+            id: "altarpiece",
+            title: "Altarpiece, No. 1",
             src: placeholder(5),
-            alt: 'Abstract placeholder with nested triangles beneath a pale circular halo.',
+            alt: "Abstract placeholder with nested triangles beneath a pale circular halo.",
             demoLoading: true
         }
     ]
@@ -76,8 +74,8 @@ const DEMO_LOADING_WORK = demoArtist.works.find(work => work.demoLoading === tru
 
 // Roman numerals always derive from deck order, never from title text or IDs.
 function romanNumeral(number) {
-    const symbols = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
-    let result = '';
+    const symbols = [[1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"], [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+    let result = "";
     for (const [value, symbol] of symbols) {
         while (number >= value) {
             result += symbol;
@@ -89,30 +87,30 @@ function romanNumeral(number) {
 
 
 export function createArtistLibrary() {
-    const template = document.createElement('template');
+    const template = document.createElement("template");
     template.innerHTML = `<section class="library artist-library" aria-label="Artist library">
       <div class="atmosphere" aria-hidden="true"></div>
       <div class="library-heading">
         <p class="eyebrow">Crystal Ball · Artist library</p>
-        <h2 data-library="artist-name"></h2>
-        <p class="library-description" data-library="library-description"></p>
-        <div class="library-actions" data-library="actions"></div>
+        <h2 data-library="mode-title"></h2>
+        <p class="library-description" data-library="artwork-count"></p>
+        <div class="library-actions" data-library="credit-actions"></div>
       </div>
-      <ul class="deck" data-library="artwork-deck" aria-label="Artworks"></ul>
-      <p class="empty" data-library="empty-message" hidden></p>
-      <p class="sr-only" data-library="library-status" role="status" aria-live="polite"></p>
+      <ul class="deck" data-library="card-list" aria-label="Artworks"></ul>
+      <p class="empty" data-library="empty-deck-message" hidden></p>
+      <p class="sr-only" data-library="screen-reader-status" role="status" aria-live="polite"></p>
     </section>`;
     const element = template.content.firstElementChild;
-    const modeTitleHeading   = element.querySelector('[data-library="artist-name"]');
-    const artworkCountText      = element.querySelector('[data-library="library-description"]');
-    const creditActionButtons      = element.querySelector('[data-library="actions"]');
-    const cardList           = element.querySelector('[data-library="artwork-deck"]');
-    const emptyDeckMessage   = element.querySelector('[data-library="empty-message"]');
-    const screenReaderStatus = element.querySelector('[data-library="library-status"]');
+    const modeTitleHeading    = element.querySelector("[data-library=mode-title]");
+    const artworkCountText    = element.querySelector("[data-library=artwork-count]");
+    const creditActionButtons = element.querySelector("[data-library=credit-actions]");
+    const cardList            = element.querySelector("[data-library=card-list]");
+    const emptyDeckMessage    = element.querySelector("[data-library=empty-deck-message]");
+    const screenReaderStatus  = element.querySelector("[data-library=screen-reader-status]");
     let renderVersion = 0;
 
-    const DEFAULT_DESCRIPTION = 'Your collected artworks';
-    const DEFAULT_EMPTY_MESSAGE = 'Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.';
+    const DEFAULT_DESCRIPTION = "Your collected artworks";
+    const DEFAULT_EMPTY_MESSAGE = "Drag an artwork from the crystal ball here. You can also click it or press Enter to add it.";
 
     /**
      * Public integration point:
@@ -124,30 +122,30 @@ export function createArtistLibrary() {
         const works = Array.isArray(artist?.works) ? artist.works : [];
         // The demo loading card is not a real work: leave it out of the count and the empty check.
         const realCount = works.filter(work => work.demoLoading !== true).length;
-        modeTitleHeading.textContent = artist?.name || 'Your artist library';
+        modeTitleHeading.textContent = artist?.name || "Your artist library";
         artworkCountText.textContent =
-            `${realCount} ${realCount === 1 ? 'work' : 'works'} · ${artist?.description ?? DEFAULT_DESCRIPTION}`;
+            `${realCount} ${realCount === 1 ? "work" : "works"} · ${artist?.description ?? DEFAULT_DESCRIPTION}`;
         emptyDeckMessage.textContent = artist?.emptyMessage ?? DEFAULT_EMPTY_MESSAGE;
         emptyDeckMessage.hidden = realCount > 0;
-        screenReaderStatus.textContent = '';
+        screenReaderStatus.textContent = "";
         cardList.replaceChildren();
 
         works.forEach((work, index) => {
-            const title = String(work.title || 'Untitled');
-            const li = document.createElement('li');
-            const card = document.createElement('button');
-            card.type = 'button';
+            const title = String(work.title || "Untitled");
+            const li = document.createElement("li");
+            const card = document.createElement("button");
+            card.type = "button";
             const isDemo = work.demoLoading === true;
             // The demo card is permanent: it cannot be dragged back to the ball or deleted.
             card.draggable = !isDemo;
-            if (!isDemo) card.setAttribute('aria-description',
-                artist?.cardHint ?? 'To remove it, drag it back onto the crystal ball or press Delete.');
-            card.className = 'tarot-card';
-            card.dataset.state = 'loading';
+            if (!isDemo) card.setAttribute("aria-description",
+                artist?.cardHint ?? "To remove it, drag it back onto the crystal ball or press Delete.");
+            card.className = "tarot-card";
+            card.dataset.state = "loading";
             card.dataset.workId = String(work.id ?? index);
-            card.setAttribute('aria-busy', 'true');
-            card.setAttribute('aria-label', `Loading ${title}`);
-            card.setAttribute('aria-pressed', 'false');
+            card.setAttribute("aria-busy", "true");
+            card.setAttribute("aria-label", `Loading ${title}`);
+            card.setAttribute("aria-pressed", "false");
             // Static markup only. All supplied text is assigned through textContent.
             card.innerHTML = `
           <span class="card-turn">
@@ -164,25 +162,25 @@ export function createArtistLibrary() {
               <span class="card-title"><span class="card-title-text"></span></span>
             </span>
           </span>`;
-            const front = card.querySelector('.card-front');
-            const art = card.querySelector('.artwork');
-            card.querySelector('.numeral').textContent = romanNumeral(index + 1);
-            card.querySelector('.card-title-text').textContent = title;
+            const front = card.querySelector(".card-front");
+            const art = card.querySelector(".artwork");
+            card.querySelector(".numeral").textContent = romanNumeral(index + 1);
+            card.querySelector(".card-title-text").textContent = title;
             card.title = title;
             li.append(card);
             cardList.append(li);
 
-            card.addEventListener('click', event => {
+            card.addEventListener("click", event => {
                 if (event.detail > 0 && performance.now() < Number(element.dataset.suppressClickUntil || 0)) return;
-                if (card.dataset.state === 'loading') return;
-                cardList.querySelectorAll('.tarot-card').forEach(other => {
+                if (card.dataset.state === "loading") return;
+                cardList.querySelectorAll(".tarot-card").forEach(other => {
                     const drawn = other === card;
-                    other.classList.toggle('is-drawn', drawn);
-                    other.setAttribute('aria-pressed', String(drawn));
+                    other.classList.toggle("is-drawn", drawn);
+                    other.setAttribute("aria-pressed", String(drawn));
                 });
                 screenReaderStatus.textContent = `Drawn: ${title}`;
                 // Optional consumer hook; this component does not navigate or mutate data.
-                card.dispatchEvent(new CustomEvent('artworkselect', {
+                card.dispatchEvent(new CustomEvent("artworkselect", {
                     bubbles: true,
                     detail: {artistId: artist.id, work}
                 }));
@@ -193,7 +191,7 @@ export function createArtistLibrary() {
 
             const image = new Image();
             image.alt = String(work.alt || title);
-            image.decoding = 'async';
+            image.decoding = "async";
             image.draggable = false;
             let settled = false;
 
@@ -209,16 +207,16 @@ export function createArtistLibrary() {
                 // Ensure a painted back exists before starting the flip for cached images.
                 requestAnimationFrame(() => requestAnimationFrame(() => {
                     if (version !== renderVersion) return;
-                    card.dataset.state = failed ? 'error' : 'ready';
-                    card.setAttribute('aria-busy', 'false');
-                    card.setAttribute('aria-label', failed ? `${title}. Artwork image unavailable` : title);
-                    front.removeAttribute('aria-hidden');
+                    card.dataset.state = failed ? "error" : "ready";
+                    card.setAttribute("aria-busy", "false");
+                    card.setAttribute("aria-label", failed ? `${title}. Artwork image unavailable` : title);
+                    front.removeAttribute("aria-hidden");
                 }));
             }
 
             image.onload = () => finish(false);
             image.onerror = () => finish(true);
-            if (typeof work.src === 'string' && work.src.trim()) image.src = work.src;
+            if (typeof work.src === "string" && work.src.trim()) image.src = work.src;
             else finish(true);
         });
     }
@@ -236,14 +234,14 @@ export function createArtistLibrary() {
 
     // The works collected from the crystal ball (multi mode).
     function renderCollection() {
-        showDeck({name: 'Your gallery', works: [...collectedWorks.values()]});
+        showDeck({name: "Your gallery", works: [...collectedWorks.values()]});
     }
 
     // Puts any drawn card back into the deck (no card selected).
     function clearDrawn() {
-        element.querySelectorAll('.tarot-card.is-drawn').forEach(card => {
-            card.classList.remove('is-drawn');
-            card.setAttribute('aria-pressed', 'false');
+        element.querySelectorAll(".tarot-card.is-drawn").forEach(card => {
+            card.classList.remove("is-drawn");
+            card.setAttribute("aria-pressed", "false");
         });
     }
 
@@ -273,14 +271,14 @@ export function createArtistLibrary() {
         return true;
     }
 
-    element.addEventListener('keydown', event => {
-        const card = event.target.closest('.tarot-card');
-        if (!card || event.key !== 'Delete') return;
+    element.addEventListener("keydown", event => {
+        const card = event.target.closest(".tarot-card");
+        if (!card || event.key !== "Delete") return;
         event.preventDefault();
-        const cards = [...element.querySelectorAll('.tarot-card')];
+        const cards = [...element.querySelectorAll(".tarot-card")];
         const index = cards.indexOf(card);
         if (!removeWork(card.dataset.workId)) return; // e.g. the demo card
-        const remaining = element.querySelectorAll('.tarot-card');
+        const remaining = element.querySelectorAll(".tarot-card");
         const next = remaining[Math.min(index, remaining.length - 1)];
         if (next) next.focus({preventScroll: true});
         else {
