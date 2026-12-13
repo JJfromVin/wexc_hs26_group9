@@ -1,6 +1,13 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Inter:wght@400;500;600&display=swap');
 
-/* Colours and fonts */
+/* Crystal ball page: page layout, the ball, and dragging artworks between ball and gallery.
+   Explorer and workbench: workbench.css. Gallery (tarot deck): artist-library.css. */
+
+/* ==========================================================================
+   Basics
+   ========================================================================== */
+
+/* ---------- Colours and fonts ---------- */
 :root {
     /* Variables of the course template */
     --clr-bg-dark: #14112a;
@@ -48,7 +55,7 @@
     --font-heading: 'Fraunces', Georgia, serif;
 }
 
-/* Existing application */
+/* ---------- Base elements: overrides of app.css ---------- */
 body {
     background: var(--clr-bg-dark);
     color: var(--clr-fg-light);
@@ -70,7 +77,11 @@ summary::marker {
     color: var(--clr-accent);
 }
 
-/* Page layout: fixed navigation, editor shrinks as needed */
+/* ==========================================================================
+   Page layout
+   ========================================================================== */
+
+/* ---------- Page grid: explorer left, workbench right, crystal ball across both ---------- */
 main,
 main * {
     box-sizing: border-box;
@@ -91,7 +102,59 @@ main > * {
     min-width: 0;
 }
 
-/* Crystal ball and selection card */
+/* ---------- Header: title centred in the window (not in the column), login on the right ---------- */
+body > header {
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding-block: 18px;
+    background:
+            radial-gradient(
+                    ellipse at 50% 0%,
+                    #8b7fd640,
+                    transparent 65%
+            ),
+            var(--clr-bg-dark);
+    border-bottom: 1px solid var(--clr-border);
+    box-shadow: 0 6px 28px #0a081780, 0 1px 0 var(--clr-orb-border);
+}
+
+body > header h1 {
+    grid-column: 2;
+    font-family: var(--font-heading);
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-align: center;
+
+    background: linear-gradient(
+            90deg,
+            var(--clr-fg-light),
+            var(--clr-accent) 45%,
+            var(--clr-attention)
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 14px var(--clr-item-glow));
+}
+
+body > header h1::before,
+body > header h1::after {
+    content: "✧";
+    margin-inline: 0.6em;
+    color: var(--clr-selected);
+    -webkit-text-fill-color: var(--clr-selected);
+    font-size: 0.6em;
+    vertical-align: middle;
+}
+
+body > header .login {
+    grid-column: 3;
+    justify-self: end;
+}
+
+/* ---------- Crystal ball section: ball on the left, gallery on the right ---------- */
 .crystal-selector,
 .crystal-selector * {
     box-sizing: border-box;
@@ -128,7 +191,63 @@ main > * {
     pointer-events: none;
 }
 
-/* Crystal ball */
+/* Ball on the left, gallery on the right; stacked below 900 px. */
+main > .crystal-selector {
+    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    align-items: start;
+    gap: 48px;
+    padding: 48px 0;
+}
+
+@media (max-width: 900px) {
+    main > .crystal-selector {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 32px;
+    }
+}
+
+/* Keep the ball in view while a long gallery scrolls, so cards can always be dropped back on it. */
+@media (min-width: 901px) and (min-height: 760px) {
+    main > .crystal-selector > .orb-area {
+        position: sticky;
+        top: 24px;
+    }
+}
+
+/* The gallery panel is the size container for the 3 / 2 / 1 column breakpoints. */
+.crystal-selector > .artist-library {
+    container-type: inline-size;
+    container-name: tarot-library;
+    align-self: start;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 360px;
+    border-radius: 20px;
+    background: var(--bg);
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    transition: outline-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+/* ==========================================================================
+   The crystal ball
+   ========================================================================== */
+
+/* ---------- Stage: the ball with the artworks floating around it ---------- */
+.crystal-selector .orb-stage {
+    position: relative;
+    width: min(100%, 440px);
+
+    /* Room for cards that stick out above the ball. */
+    margin-top: 48px;
+}
+
+.crystal-selector .orb-stage > .orb {
+    width: 100%;
+}
+
+/* ---------- The ball ---------- */
 .crystal-selector .orb {
     position: relative;
     display: grid;
@@ -177,8 +296,7 @@ main > * {
     pointer-events: none;
 }
 
-/* Artist positions in the ball.
-   The scrolling is done in JavaScript. */
+/* ---------- Artist ring: the names in the ball (the scrolling is done in JavaScript) ---------- */
 .crystal-selector .item-ring {
     display: flex;
     flex-direction: column;
@@ -219,7 +337,7 @@ main > * {
     background: transparent;
 }
 
-/* Artist buttons */
+/* ---------- Artist buttons ---------- */
 .crystal-selector .data-item {
     flex-shrink: 0;
     width: 100%;
@@ -293,6 +411,8 @@ main > * {
     color: var(--clr-selected);
 }
 
+/* ---------- Stand with the BOND/DREAM switch ---------- */
+
 /* Wide stand */
 .crystal-selector .stand {
     position: relative;
@@ -315,7 +435,7 @@ main > * {
     clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
 }
 
-/* Single/multi ring set into the stand */
+/* BOND/DREAM switch, set into the stand */
 .crystal-selector .selection-mode {
     position: relative;
     isolation: isolate;
@@ -378,7 +498,7 @@ main > * {
     transform: translateX(100%);
 }
 
-/* Labels on the stand */
+/* BOND/DREAM buttons */
 .crystal-selector .selection-mode button {
     position: relative;
     z-index: 1;
@@ -413,18 +533,7 @@ main > * {
     outline-offset: 1px;
 }
 
-/* Ball and floating artworks */
-.crystal-selector .orb-stage {
-    position: relative;
-    width: min(100%, 440px);
-
-    /* Room for cards that stick out above the ball. */
-    margin-top: 48px;
-}
-
-.crystal-selector .orb-stage > .orb {
-    width: 100%;
-}
+/* ---------- Floating artwork cards ---------- */
 
 /* Lies over the ball without blocking it. */
 .crystal-selector .artwork-orbit {
@@ -452,7 +561,7 @@ main > * {
     background: transparent;
 }
 
-/* Small picture frames */
+/* The card: a small picture frame */
 .crystal-selector .artwork-card {
     margin: 0;
     padding: 5px;
@@ -519,62 +628,9 @@ main > * {
     }
 }
 
-/* Responsive adjustments */
-@media (max-width: 900px) {
-    .crystal-selector {
-        grid-template-columns: minmax(0, 440px);
-        gap: 32px;
-    }
-}
+/* ---------- Ring animation ---------- */
 
-@media (max-width: 760px) {
-    main {
-        grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-@media (max-width: 480px) {
-    .crystal-selector {
-        padding: 32px 12px;
-    }
-
-    .crystal-selector .item-ring {
-        width: 78%;
-        gap: 8px;
-    }
-
-    .crystal-selector .data-item.focused button {
-        min-height: 44px;
-        padding: 7px 10px;
-        font-size: 16px;
-    }
-
-    .crystal-selector .data-item.adjacent button {
-        min-height: 32px;
-        padding: 5px 8px;
-        font-size: 13px;
-    }
-
-    .crystal-selector .data-item.distant button {
-        min-height: 26px;
-        padding: 3px 6px;
-        font-size: 11px;
-    }
-
-    .crystal-selector .floating-artwork {
-        width: 64px;
-    }
-
-    .crystal-selector .artwork-card img {
-        height: 56px;
-    }
-
-    .crystal-selector .artwork-card figcaption {
-        font-size: 9px;
-    }
-}
-
-/* Animation: ring items slide in when browsing, selection pulses,
+/* Names slide in when browsing, selection pulses,
    dwell shows a 0.5s progress bar. */
 .crystal-selector .data-item {
     animation: ring-in 260ms ease-out;
@@ -638,59 +694,6 @@ main > * {
     .crystal-selector .mode-indicator {
         transition: none;
     }
-}
-
-
-/* Header: title centred in the window (not in the column), login on the right */
-body > header {
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding-block: 18px;
-    background:
-            radial-gradient(
-                    ellipse at 50% 0%,
-                    #8b7fd640,
-                    transparent 65%
-            ),
-            var(--clr-bg-dark);
-    border-bottom: 1px solid var(--clr-border);
-    box-shadow: 0 6px 28px #0a081780, 0 1px 0 var(--clr-orb-border);
-}
-
-body > header h1 {
-    grid-column: 2;
-    font-family: var(--font-heading);
-    font-size: clamp(1.6rem, 3vw, 2.3rem);
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    text-align: center;
-
-    background: linear-gradient(
-            90deg,
-            var(--clr-fg-light),
-            var(--clr-accent) 45%,
-            var(--clr-attention)
-    );
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    filter: drop-shadow(0 0 14px var(--clr-item-glow));
-}
-
-body > header h1::before,
-body > header h1::after {
-    content: "✧";
-    margin-inline: 0.6em;
-    color: var(--clr-selected);
-    -webkit-text-fill-color: var(--clr-selected);
-    font-size: 0.6em;
-    vertical-align: middle;
-}
-
-body > header .login {
-    grid-column: 3;
-    justify-self: end;
 }
 
 /* ---------- Rev-up shuffle ---------- */
@@ -830,49 +833,10 @@ body > header .login {
 }
 
 /* ==========================================================================
-   Ball and gallery side by side, dragging artworks between them
+   Dragging artworks between ball and gallery
    ========================================================================== */
 
-/* Ball on the left, gallery on the right; stacked below 900 px. */
-main > .crystal-selector {
-    grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
-    align-items: start;
-    gap: 48px;
-    padding: 48px 0;
-}
-
-@media (max-width: 900px) {
-    main > .crystal-selector {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 32px;
-    }
-}
-
-/* Keep the ball in view while a long gallery scrolls, so cards can always be dropped back on it. */
-@media (min-width: 901px) and (min-height: 760px) {
-    main > .crystal-selector > .orb-area {
-        position: sticky;
-        top: 24px;
-    }
-}
-
-/* The gallery panel is the size container for the 3 / 2 / 1 column breakpoints. */
-.crystal-selector > .artist-library {
-    container-type: inline-size;
-    container-name: tarot-library;
-    align-self: start;
-    width: 100%;
-    min-width: 0;
-    max-width: none;
-    min-height: 360px;
-    border-radius: 20px;
-    background: var(--bg);
-    outline: 1px solid transparent;
-    outline-offset: -1px;
-    transition: outline-color 150ms ease-out, box-shadow 150ms ease-out;
-}
-
-/* Drop target states while an artwork is dragged from the ball. */
+/* ---------- Gallery as drop target, while an artwork is dragged from the ball ---------- */
 .crystal-selector > .artist-library.can-drop {
     outline-color: var(--accent);
 }
@@ -882,7 +846,7 @@ main > .crystal-selector {
     box-shadow: inset 0 0 40px rgba(242, 193, 78, .12);
 }
 
-/* ---------- Floating artworks around the ball (drag sources) ---------- */
+/* ---------- Floating artwork cards as drag sources ---------- */
 
 .crystal-selector button.artwork-card {
     display: block;
@@ -934,7 +898,7 @@ main > .crystal-selector {
     overflow-wrap: anywhere;
 }
 
-/* ---------- Return zone: drop a gallery card on the ball to remove it ---------- */
+/* ---------- Return zone: drop a gallery card on the ball (BOND: credit it, DREAM: remove it) ---------- */
 
 .crystal-selector .orb-stage.can-return > .orb {
     outline: 2px dashed var(--clr-accent);
@@ -964,4 +928,62 @@ main > .crystal-selector {
     font: 12px/1.4 var(--font-base);
     text-align: center;
     pointer-events: none;
+}
+
+/* ==========================================================================
+   Responsive adjustments
+   ========================================================================== */
+
+@media (max-width: 900px) {
+    .crystal-selector {
+        grid-template-columns: minmax(0, 440px);
+        gap: 32px;
+    }
+}
+
+@media (max-width: 760px) {
+    main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .crystal-selector {
+        padding: 32px 12px;
+    }
+
+    .crystal-selector .item-ring {
+        width: 78%;
+        gap: 8px;
+    }
+
+    .crystal-selector .data-item.focused button {
+        min-height: 44px;
+        padding: 7px 10px;
+        font-size: 16px;
+    }
+
+    .crystal-selector .data-item.adjacent button {
+        min-height: 32px;
+        padding: 5px 8px;
+        font-size: 13px;
+    }
+
+    .crystal-selector .data-item.distant button {
+        min-height: 26px;
+        padding: 3px 6px;
+        font-size: 11px;
+    }
+
+    .crystal-selector .floating-artwork {
+        width: 64px;
+    }
+
+    .crystal-selector .artwork-card img {
+        height: 56px;
+    }
+
+    .crystal-selector .artwork-card figcaption {
+        font-size: 9px;
+    }
 }

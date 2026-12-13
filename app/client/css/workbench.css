@@ -3,7 +3,9 @@
    Uses the colour variables of crystal-ball.css and is loaded after it.
    ========================================================================== */
 
-/* Left navigation */
+/* ---------- Explorer (left column) ---------- */
+/* One fold-out box (<details>) per entity type: Artist, Artwork, Epoch, …
+   Each lists all its entities. Click a line to edit it, drag it onto a connector. */
 main > .boxes {
     width: 100%;
     min-width: 0;
@@ -59,7 +61,8 @@ main > .boxes li.selected {
     color: var(--clr-accent);
 }
 
-/* Form area */
+/* ---------- Workbench (right column) ---------- */
+/* The form of the entity selected in the explorer or in the crystal ball. */
 main > section.workbench {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 180px;
@@ -172,7 +175,7 @@ section.workbench input[type="submit"]:focus-visible {
     outline-offset: 3px;
 }
 
-/* Highlight save */
+/* Save stands out */
 section.workbench button[type="submit"],
 section.workbench input[type="submit"] {
     border-color: var(--clr-accent);
@@ -186,7 +189,7 @@ section.workbench input[type="submit"]:hover {
     background: var(--clr-fg-light);
 }
 
-/* Mark delete subtly */
+/* Delete stays subtle */
 section.workbench #workbenchDelete {
     color: var(--clr-attention);
 }
@@ -195,7 +198,9 @@ section.workbench #workbenchDelete:hover {
     border-color: var(--clr-attention);
 }
 
-/* Relations and drag-and-drop areas */
+/* ---------- Connectors ---------- */
+/* One per relation (e.g. "Artist's Artworks"): the related entities as a list.
+   Drop an explorer line here to add a relation, drop a list line on ♻️ to remove it. */
 section.workbench .dropzone {
     min-width: 0;
     padding: 12px;
@@ -242,7 +247,7 @@ section.workbench .dropzone .remove:hover {
     color: var(--clr-attention);
 }
 
-/* Picture preview */
+/* ---------- Picture preview ---------- */
 section.workbench .preview {
     /* Keep the image inside the editor instead of anchoring it outside. */
     position: static;
@@ -272,7 +277,7 @@ section.workbench .preview img {
     border-radius: 10px;
 }
 
-/* Texts shown without a selection */
+/* ---------- Texts: "Please make a selection" and read-only fields ---------- */
 section.workbench .noSelection {
     padding: 40px 16px;
     color: var(--clr-muted);
@@ -283,7 +288,7 @@ section.workbench .readonly {
     opacity: 1;
 }
 
-/* Responsive adjustments */
+/* ---------- Responsive adjustments ---------- */
 @media (max-width: 1100px) {
     main > section.workbench {
         grid-template-columns: minmax(0, 1fr);
