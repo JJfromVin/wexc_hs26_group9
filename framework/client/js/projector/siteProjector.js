@@ -3,6 +3,8 @@ import {WorkbenchController} from "../controller/workbenchController.js";
 
 export { SiteProjector }
 
+// Original code - Small additions: footer text - group name.
+
 const SiteProjector = siteController => {
 
     const workbenchController = WorkbenchController(siteController);

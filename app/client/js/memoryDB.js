@@ -15,6 +15,9 @@ import {
 
 export { memoryDB };
 
+// Original code - Small additions: three more artist_artwork relations (ids 3 to 5),
+// so every demo artist has an artwork.
+
 
 
 const artist_entity = [

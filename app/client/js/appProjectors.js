@@ -7,6 +7,9 @@ import {CrystalSiteProjector} from "./crystalSiteProjector.js";
 
 export { appProjectors }
 
+// Original code - Small additions: import of CrystalSiteProjector and the siteProjector entry
+// at the end, so the page uses the crystal ball.
+
 const connectorProjector = (workbenchController) => {
 
     const SpecialProjector = (workbenchController) => {

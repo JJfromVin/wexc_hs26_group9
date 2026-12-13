@@ -1,5 +1,7 @@
 @import "design.css";
 
+/* Original code - Small additions: the header stays visible on scroll (position: sticky). */
+
 body {
     margin:                0;
     min-height:            100dvb; /* fill full window */
