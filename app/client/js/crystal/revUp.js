@@ -9,37 +9,42 @@ import {createClickBlocker} from "./clickBlocker.js";
 
 export { createRevUp }
 
+// Units: energy runs from 0 (still) to 1 (wildest). A "slot" is one name position on the ring.
 const CONFIG = {
-    // Energy & motion
-    SPEED_MIN: 3,            // items/s while spinning at energy ≈ 0
-    SPEED_MAX: 24,           // items/s at energy 1
-    DAMPING: 0.9,            // 1/s
-    FRICTION: 0.04,          // energy/s
-    REV_LIMIT: 0.6,          // applied impulse = raw × (1 − E)^REV_LIMIT
-    // Swipe input
-    SWIPE_MIN_PX: 40,
-    SWIPE_MIN_SPEED: 0.35,   // px/ms over the last SWIPE_SAMPLE_MS
-    SWIPE_SAMPLE_MS: 80,
-    SWIPE_AXIS_RATIO: 1.5,
-    SWIPE_BASE_IMPULSE: 0.10,
-    SWIPE_SPEED_GAIN: 0.12,
-    SWIPE_MAX_IMPULSE: 0.40,
-    // Keyboard
-    KEY_IMPULSE: 0.16,
-    KEY_REPEAT_IMPULSE: 0.08,
-    KEY_REPEAT_MS: 90,
-    // Landing
-    COMMIT_AT: 0.25,
-    SNAP_AT: 0.08,
-    MIN_AHEAD: 3.6,
-    GLIDE_S: 0.7,
-    GLIDE_MIN_S: 0.35,
-    GLIDE_MAX_S: 1.4,
-    OVERSHOOT: 0.12,
-    SETTLE_S: 0.26,
-    DECODE_MS: 320,
-    // Look
-    RING_RADIUS: 128
+    // ---- Energy and spinning
+    SPEED_MIN:          3,      // slots/s at energy 0 (the slowest spin)
+    SPEED_MAX:          24,     // slots/s at energy 1
+    DAMPING:            0.9,    // energy lost per second, in proportion to the energy (fast when high)
+    FRICTION:           0.04,   // energy lost per second, always the same (stops the last bit)
+    REV_LIMIT:          0.6,    // the more energy, the less a push adds: push × (1 − energy)^REV_LIMIT
+
+    // ---- Swipe over the ball (one swipe = one push)
+    SWIPE_MIN_PX:       40,     // sideways distance a swipe needs
+    SWIPE_AXIS_RATIO:   1.5,    // it must be this many times wider than tall (vertical = page scroll)
+    SWIPE_SAMPLE_MS:    80,     // the swipe speed is measured over this last stretch of time
+    SWIPE_MIN_SPEED:    0.35,   // px/ms: slower movements are no swipe
+    SWIPE_BASE_IMPULSE: 0.10,   // energy of a swipe at the minimum speed
+    SWIPE_SPEED_GAIN:   0.12,   // extra energy per px/ms above the minimum speed
+    SWIPE_MAX_IMPULSE:  0.40,   // energy of the fastest swipe
+
+    // ---- ArrowLeft / ArrowRight
+    KEY_IMPULSE:        0.16,   // energy of one key press
+    KEY_REPEAT_IMPULSE: 0.08,   // energy of each repeat while the key is held
+    KEY_REPEAT_MS:      90,     // held keys count at most once per this time
+
+    // ---- Landing
+    COMMIT_AT:          0.25,   // below this energy the target artist is chosen (Escape jumps here)
+    SNAP_AT:            0.08,   // below this energy the spin ends and the glide onto the target starts
+    MIN_AHEAD:          3.6,    // slots: the target is at least this far ahead, so the stop looks natural
+    GLIDE_S:            0.7,    // seconds: the glide time assumed when predicting where the ring stops
+    GLIDE_MIN_S:        0.35,   // seconds: shortest glide
+    GLIDE_MAX_S:        1.4,    // seconds: longest glide
+    OVERSHOOT:          0.12,   // slots: the glide goes this far past the target ...
+    SETTLE_S:           0.26,   // seconds: ... and settles back onto it in this time
+    DECODE_MS:          320,    // a name near the target turns from glyphs into its real letters in this time
+
+    // ---- Look
+    RING_RADIUS:        128     // px in the 340 px effect layer: how far up and down the names fly
 };
 
 // Size and opacity of a flying name, by its distance from the middle (0, 1, 2, 3 slots)
