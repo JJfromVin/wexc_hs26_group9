@@ -257,6 +257,7 @@ export const CrystalSiteProjector = siteController => {
                 : `${work.title} unpicked.`);
         };
 
+        // Resolves to [artist_artwork relations, all artworks], both loaded at the same time.
         const loadArtworkData = () => Promise.all([
             siteController.getRelationService(ARTIST_ARTWORK).getAll(),
             siteController.getEntityService(ARTWORK).getAll()
@@ -425,10 +426,7 @@ export const CrystalSiteProjector = siteController => {
             artworkOrbit.setAttribute("aria-busy", "true");
 
             try {
-                const [relations, artworks] = await Promise.all([
-                    siteController.getRelationService(ARTIST_ARTWORK).getAll(),
-                    siteController.getEntityService(ARTWORK).getAll()
-                ]);
+                const [relations, artworks] = await loadArtworkData();
 
                 if (requestId !== artworkRequestId) return;
 
