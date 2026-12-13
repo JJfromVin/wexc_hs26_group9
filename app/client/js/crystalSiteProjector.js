@@ -11,6 +11,7 @@ import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
 import {CreditController} from "./crystal/creditController.js";
 import {createCreditPanel} from "./crystal/creditPanel.js";
 import {artworkToCard} from "./crystal/artworkToCard.js";
+import {BOND, DREAM} from "./crystal/modes.js";
 
 export {CrystalSiteProjector};
 
@@ -55,13 +56,13 @@ const CrystalSiteProjector = siteController => {
                                   aria-hidden="true"></span>
 
                             <button type="button"
-                                    data-mode="single"
+                                    data-mode="${BOND}"
                                     aria-pressed="true">
                                 BOND
                             </button>
 
                             <button type="button"
-                                    data-mode="multi"
+                                    data-mode="${DREAM}"
                                     aria-pressed="false">
                                 DREAM
                             </button>
@@ -81,7 +82,7 @@ const CrystalSiteProjector = siteController => {
         const selectedIds = new Set();
 
         let selectedArtistId = null;
-        let selectionMode = "single";
+        let selectionMode = BOND;
         let loading = true;
 
         // ---------- Data ----------
@@ -129,7 +130,7 @@ const CrystalSiteProjector = siteController => {
                 const artworks = await creditController.artworksOf(artistIds);
                 if (requestId !== artworkRequestId) return;
 
-                artworkOrbit.show(artworks.map(artworkToCard), selectionMode === "multi");
+                artworkOrbit.show(artworks.map(artworkToCard), selectionMode === DREAM);
             } catch (error) {
                 if (requestId !== artworkRequestId) return;
                 console.error("Artworks could not be loaded:", error);
@@ -141,7 +142,7 @@ const CrystalSiteProjector = siteController => {
 
         // BOND lists the uncredited artworks, DREAM the collected ones.
         const refreshGallery = () => {
-            if (selectionMode === "single") return creditPanel.show();
+            if (selectionMode === BOND) return creditPanel.show();
             creditPanel.hide();
             library.showCollection();
         };
@@ -161,11 +162,11 @@ const CrystalSiteProjector = siteController => {
         createDropZone(library.element, {
             dragType:   ARTWORK_DRAG_TYPE,
             isActive:   () => activeDraggedWork !== null,
-            dropEffect: () => selectionMode === "single" ? "move" : "copy",
+            dropEffect: () => selectionMode === BOND ? "move" : "copy",
             hoverClass: "is-drop-over",
             onDrop:     id => {
                 if (id === String(activeDraggedWork.id)) {
-                    if (selectionMode === "single") creditPanel.uncredit(id);
+                    if (selectionMode === BOND) creditPanel.uncredit(id);
                     else library.addWork(activeDraggedWork);
                 }
                 clearArtworkDrag();
@@ -190,9 +191,9 @@ const CrystalSiteProjector = siteController => {
             event.dataTransfer.effectAllowed = "move";
             event.dataTransfer.setData(RETURN_DRAG_TYPE, card.dataset.workId);
             card.classList.add("is-returning");
-            // Single mode credits the card to the centred artist; multi mode removes it.
+            // BOND credits the card to the centred artist; DREAM removes it.
             const artist = centeredArtist();
-            returnZone.dataset.dropLabel = selectionMode !== "single"
+            returnZone.dataset.dropLabel = selectionMode === DREAM
                 ? "Drop here to remove from the gallery"
                 : artist
                     ? `Drop here to credit to ${artist.displayedAs}`
@@ -211,7 +212,7 @@ const CrystalSiteProjector = siteController => {
             hoverClass: "is-return-over",
             onDrop:     id => {
                 if (id === returningCard.dataset.workId) {
-                    if (selectionMode === "single") creditPanel.credit(id);
+                    if (selectionMode === BOND) creditPanel.credit(id);
                     else library.removeWork(id);
                 }
                 blockLibraryClicks();
@@ -248,7 +249,7 @@ const CrystalSiteProjector = siteController => {
             getCenteredArtist:    centeredArtist,
             getSelectedArtistIds: () => selectedIds,
             getArtistName:        id => artists.get(id)?.displayedAs,
-            isActive:             () => selectionMode === "single",
+            isActive:             () => selectionMode === BOND,
             onCreditsChanged:     () => showArtworks()
         });
 
@@ -282,7 +283,7 @@ const CrystalSiteProjector = siteController => {
         createModeSwitch(modeSwitchElement, mode => {
             selectionMode = mode;
 
-            if (selectionMode === "single") {
+            if (selectionMode === BOND) {
                 const keepId = artists.has(selectedArtistId)
                     ? selectedArtistId
                     : [...selectedIds][0];
@@ -307,7 +308,7 @@ const CrystalSiteProjector = siteController => {
                 selectedArtistId = entity.id;
                 artistRing.setCenteredId(entity.id);
 
-                if (selectionMode === "single") {
+                if (selectionMode === BOND) {
                     selectedIds.clear();
                 }
 
@@ -315,7 +316,7 @@ const CrystalSiteProjector = siteController => {
             } else {
                 selectedArtistId = null;
 
-                if (selectionMode === "single") {
+                if (selectionMode === BOND) {
                     selectedIds.clear();
                 }
             }
@@ -336,7 +337,7 @@ const CrystalSiteProjector = siteController => {
 
         // Keep the uncredited list current when artworks are added, edited or removed.
         const refreshOnArtworkChange = ({entityName}) => {
-            if (entityName === ARTWORK && selectionMode === "single") refreshGallery();
+            if (entityName === ARTWORK && selectionMode === BOND) refreshGallery();
         };
         siteController.onEntityAdded(refreshOnArtworkChange);
         siteController.onEntityChanged(refreshOnArtworkChange);
@@ -350,7 +351,7 @@ const CrystalSiteProjector = siteController => {
             // the connector changes the relation asynchronously: wait until it is done
             setTimeout(() => {
                 showArtworks();
-                if (selectionMode === "single") refreshGallery();
+                if (selectionMode === BOND) refreshGallery();
             });
         });
 
@@ -398,7 +399,7 @@ const CrystalSiteProjector = siteController => {
                 ring.replaceChildren(message);
             });
 
-        refreshGallery(); // the page starts in single mode: list uncredited artworks
+        refreshGallery(); // the page starts in BOND: list uncredited artworks
         crystalSection.append(library.element);
         main.prepend(crystalSection);
 

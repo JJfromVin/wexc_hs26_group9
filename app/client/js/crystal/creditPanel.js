@@ -2,9 +2,9 @@ import {artworkToCard} from "./artworkToCard.js";
 
 export {createCreditPanel};
 
-const CREDIT_HINT = "To credit: draw a card, centre an artist in the ball, then press Credit " +
-                    "(or drag the card onto the ball). To remove a credit: pick an artwork floating " +
-                    "around the ball, then press Remove credit (or drag it into this list).";
+// \n starts "Remove" on its own line (the hint keeps line breaks, see .credit-hint in artist-library.css)
+const CREDIT_HINT = "Credit: draw a card and press Credit, or drag it onto the ball.\n" +
+                    "Remove: pick an artwork around the ball and press Remove credit, or drag it here.";
 
 /**
  * Crediting in BOND mode. The gallery lists every artwork that no artist is credited for.

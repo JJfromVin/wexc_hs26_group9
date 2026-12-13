@@ -163,7 +163,7 @@ const createArtistLibrary = () => {
         renderLibrary({...deck, works});
     };
 
-    // The works collected from the crystal ball (DREAM mode, "multi" in the code).
+    // The works collected from the crystal ball (DREAM mode).
     const renderCollection = () => {
         showDeck({name: "Your gallery", works: [...collectedWorks.values()]});
     };

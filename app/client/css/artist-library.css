@@ -102,7 +102,7 @@
     line-height: 1.7;
 }
 
-/* Single mode: credit the drawn card to the artist in the middle of the ball. */
+/* BOND: credit the drawn card to the artist in the middle of the ball. */
 .artist-library .library-actions:empty {
     display: none;
 }
@@ -146,6 +146,7 @@
 .artist-library .credit-hint {
     flex: 1 1 240px;
     margin: 0;
+    white-space: pre-line; /* keeps the line break in the hint text */
     color: var(--muted);
     font-size: 13px;
     line-height: 1.6;

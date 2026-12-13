@@ -524,7 +524,7 @@ main > .crystal-ball {
 }
 
 .crystal-ball .mode-switch:has(
-    [data-mode="multi"][aria-pressed="true"]
+    [data-mode="dream"][aria-pressed="true"]
 ) .mode-indicator {
     transform: translateX(100%);
 }
@@ -913,7 +913,7 @@ main > .crystal-ball {
     opacity: .55;
 }
 
-/* Single mode: artwork picked for "Remove credit". */
+/* BOND: artwork picked for "Remove credit". */
 .crystal-ball button.artwork-card[aria-pressed="true"] {
     border-color: var(--clr-selected);
     box-shadow: 0 0 0 1px var(--clr-selected), 0 0 24px rgba(242, 193, 78, .45);
@@ -942,7 +942,7 @@ main > .crystal-ball {
 }
 
 .crystal-ball .orb-stage.can-return::after {
-    /* Set by the projector: "remove" in multi mode, "credit to …" in single mode. */
+    /* Set by the projector: "remove" in DREAM, "credit to …" in BOND. */
     content: attr(data-drop-label);
     position: absolute;
     z-index: 5;

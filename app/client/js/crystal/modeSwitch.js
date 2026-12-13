@@ -1,4 +1,5 @@
 import {createClickBlocker} from "./clickBlocker.js";
+import {BOND, DREAM} from "./modes.js";
 
 export { createModeSwitch }
 
@@ -7,9 +8,9 @@ const SWIPE_PX_TO_SWITCH_MODE  = 30;  // swipe length that switches the mode
 
 /**
  * The BOND/DREAM switch on the stand of the crystal ball.
- * Click a button, or swipe sideways: right → DREAM ("multi"), left → BOND ("single").
+ * Click a button, or swipe sideways: right → DREAM, left → BOND.
  * @param { HTMLElement } modeSwitchElement - the .mode-switch element with the [data-mode] buttons
- * @param { (mode: "single" | "multi") => void } onModeChange - called after a button was chosen
+ * @param { (mode: "bond" | "dream") => void } onModeChange - called after a button was chosen
  */
 const createModeSwitch = (modeSwitchElement, onModeChange) => {
     const modeButtons = modeSwitchElement.querySelectorAll("[data-mode]");
@@ -60,7 +61,7 @@ const createModeSwitch = (modeSwitchElement, onModeChange) => {
         blockClicks();
 
         if (event.type === "pointerup" && Math.abs(dx) >= SWIPE_PX_TO_SWITCH_MODE) {
-            const targetMode   = dx > 0 ? "multi" : "single";
+            const targetMode   = dx > 0 ? DREAM : BOND;
             const targetButton = modeSwitchElement.querySelector(`[data-mode="${targetMode}"]`);
             if (targetButton.getAttribute("aria-pressed") !== "true") {
                 targetButton.click();
