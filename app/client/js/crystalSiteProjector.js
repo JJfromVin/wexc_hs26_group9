@@ -8,6 +8,7 @@ import {createClickBlocker} from "./crystal/clickBlocker.js";
 import {createDropZone} from "./crystal/dropZone.js";
 import {createModeSwitch} from "./crystal/modeSwitch.js";
 import {createArtistRing} from "./crystal/artistRing.js";
+import {createArtworkOrbit} from "./crystal/artworkOrbit.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -79,18 +80,26 @@ export const CrystalSiteProjector = siteController => {
         let selectionMode = "single";
         let loading = true;
 
-        const artworkOrbit = crystalSection.querySelector(".artwork-orbit");
-
         let artworkRequestId = 0;
         const ARTWORK_DRAG_TYPE = 'application/x-crystal-artwork';
         let activeDraggedWork = null;
-        const blockOrbitClicks = createClickBlocker(artworkOrbit);
         const blockLibraryClicks = createClickBlocker(library.element);
 
         const clearArtworkDrag = () => {
             activeDraggedWork = null;
             library.element.classList.remove('can-drop', 'is-drop-over');
         };
+
+        // The artwork cards floating around the ball, see crystal/artworkOrbit.js.
+        const artworkOrbit = createArtworkOrbit(crystalSection.querySelector(".artwork-orbit"), {
+            dragType:    ARTWORK_DRAG_TYPE,
+            onCardClick: (work, collecting) => collecting ? library.addWork(work) : pickCreditedWork(work),
+            onDragStart: work => {
+                activeDraggedWork = work;
+                library.element.classList.add("can-drop");
+            },
+            onDragEnd:   clearArtworkDrag
+        });
         // Drop zone 1: floating artwork from the ball into the gallery.
         createDropZone(library.element, {
             dragType:   ARTWORK_DRAG_TYPE,
@@ -206,8 +215,7 @@ export const CrystalSiteProjector = siteController => {
         // floating artwork to remove the credit from. Picking one clears the other.
         const clearOrbitPick = () => {
             pickedCreditedWork = null;
-            artworkOrbit.querySelectorAll('.artwork-card[aria-pressed="true"]')
-                .forEach(card => card.setAttribute('aria-pressed', 'false'));
+            artworkOrbit.setPicked(null);
         };
 
         const clearGalleryPick = () => {
@@ -215,13 +223,13 @@ export const CrystalSiteProjector = siteController => {
             library.clearDrawn();
         };
 
-        const pickCreditedWork = (work, card) => {
+        const pickCreditedWork = work => {
             const picking = pickedCreditedWork?.id !== work.id;
             clearOrbitPick();
             if (picking) {
                 clearGalleryPick();
                 pickedCreditedWork = work;
-                card.setAttribute('aria-pressed', 'true');
+                artworkOrbit.setPicked(work.id);
             }
             updateCreditButton();
             library.announce(picking
@@ -383,127 +391,35 @@ export const CrystalSiteProjector = siteController => {
                 .focus({preventScroll: true});
         };
 
+        // Loads the artworks of the selected artists and lets the orbit show them.
         const showArtworks = async () => {
             const requestId = ++artworkRequestId;
-
             const artistIds = new Set(selectedIds);
 
-            artworkOrbit.replaceChildren();
-            artworkOrbit.removeAttribute("aria-busy");
-            pickedCreditedWork = null; // the picked card is gone with the old orbit
+            artworkOrbit.clear();
+            pickedCreditedWork = null;
             updateCreditButton();
 
             if (artistIds.size === 0) return;
-
-            artworkOrbit.setAttribute("aria-busy", "true");
+            artworkOrbit.setBusy(true);
 
             try {
                 const [relations, artworks] = await loadArtworkData();
-
                 if (requestId !== artworkRequestId) return;
 
-                const artworkIds = new Set(
-                    relations
-                        .filter(relation => artistIds.has(relation.artistId))
-                        .map(relation => relation.artworkId)
-                );
+                const artworkIds = new Set(relations
+                    .filter(relation => artistIds.has(relation.artistId))
+                    .map(relation => relation.artworkId));
 
-                const selectedArtworks = artworks.filter(
-                    artwork => artworkIds.has(artwork.id)
-                );
-
-                selectedArtworks.forEach((artwork, index) => {
-                    const angle =
-                        (-135 + (360 / selectedArtworks.length) * index)
-                        * Math.PI / 180;
-
-                    const item = document.createElement("li");
-                    item.className = "floating-artwork";
-
-                    item.style.left = `${50 + Math.cos(angle) * 47}%`;
-                    item.style.top = `${50 + Math.sin(angle) * 47}%`;
-                    item.style.setProperty("--float-delay", `${index * -0.8}s`);
-
-                    // Multi mode: click or drag into the gallery to collect.
-                    // Single mode: click to pick for "Remove credit", or drag into the
-                    // gallery (the uncredited list) to remove the credit directly.
-                    const collecting = selectionMode === "multi";
-                    const card = document.createElement("button");
-                    card.type = "button";
-                    card.draggable = true;
-                    card.className = "artwork-card";
-                    const work = toWork(artwork);
-
-                    if (collecting) {
-                        card.title = `${artwork.displayedAs} – drag into the gallery or click to add`;
-                        card.setAttribute('aria-label', `Add ${artwork.displayedAs} to the gallery`);
-                    } else {
-                        card.title = `${artwork.displayedAs} – click, then "Remove credit", or drag into the gallery`;
-                        card.setAttribute('aria-label', `${artwork.displayedAs}, credited artwork`);
-                        card.setAttribute('aria-pressed', 'false');
-                    }
-
-                    card.onclick = event => {
-                        if (collecting) library.addWork(work);
-                        else pickCreditedWork(work, card);
-                    };
-                    card.addEventListener('dragstart', event => {
-                        if (!event.dataTransfer) return;
-                        activeDraggedWork = work;
-                        event.dataTransfer.effectAllowed = collecting ? 'copy' : 'move';
-                        event.dataTransfer.setData(ARTWORK_DRAG_TYPE, String(work.id));
-                        event.dataTransfer.setDragImage(card, card.clientWidth / 2, card.clientHeight / 2);
-                        card.classList.add('is-dragging');
-                        library.element.classList.add('can-drop');
-                    });
-                    card.addEventListener('dragend', () => {
-                        blockOrbitClicks();
-                        card.classList.remove('is-dragging');
-                        clearArtworkDrag();
-                    });
-
-                    const image = document.createElement("img");
-                    image.alt = "";
-                    image.draggable = false;
-                    image.decoding = "async";
-                    image.referrerPolicy = "no-referrer";
-
-                    image.onerror = () => {
-                        image.remove();
-                        card.classList.add("without-image");
-                    };
-
-                    const pictureUrl = artwork.pictureUrl?.trim();
-
-                    if (pictureUrl && pictureUrl !== PSEUDO_URL) {
-                        image.src = pictureUrl;
-                        card.append(image);
-                    } else {
-                        card.classList.add("without-image");
-                    }
-
-                    const caption = document.createElement("span");
-                    caption.className = "artwork-caption";
-                    caption.textContent = artwork.displayedAs;
-
-                    card.append(caption);
-                    item.append(card);
-                    artworkOrbit.append(item);
-                });
+                artworkOrbit.show(
+                    artworks.filter(artwork => artworkIds.has(artwork.id)).map(toWork),
+                    selectionMode === "multi");
             } catch (error) {
                 if (requestId !== artworkRequestId) return;
-
                 console.error("Artworks could not be loaded:", error);
-
-                const message = document.createElement("li");
-                message.className = "artwork-message";
-                message.textContent = "Artworks could not be loaded.";
-
-                artworkOrbit.append(message);
+                artworkOrbit.showMessage("Artworks could not be loaded.");
             } finally {
-                if (requestId === artworkRequestId) {
-                    artworkOrbit.removeAttribute("aria-busy");
-                }
+                if (requestId === artworkRequestId) artworkOrbit.setBusy(false);
             }
         };
 
