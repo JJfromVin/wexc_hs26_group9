@@ -15,8 +15,9 @@ import {
 
 export { memoryDB };
 
-// Original code - Small additions: three more artist_artwork relations (ids 3 to 5),
-// so every demo artist has an artwork.
+// Original code - Small additions: three more credits (artist → artwork) at the end of
+// artist_artwork_relation: Velázquez, Rembrandt and Caravaggio each get their artwork,
+// so every demo artist has one floating around the crystal ball.
 
 
 
