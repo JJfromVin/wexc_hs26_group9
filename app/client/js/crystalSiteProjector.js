@@ -6,6 +6,7 @@ import {createRevUp} from "./crystalRevUp.js";
 import {PSEUDO_URL} from "./Constants.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
 import {createDropZone} from "./crystal/dropZone.js";
+import {createModeSwitch} from "./crystal/modeSwitch.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -30,7 +31,7 @@ export const CrystalSiteProjector = siteController => {
                                 </li>
                             </ul>
                         </div>
-                    
+
                         <ul class="artwork-orbit"
                             aria-label="Artworks of the selected artist">
                         </ul>
@@ -67,7 +68,6 @@ export const CrystalSiteProjector = siteController => {
         const orb = crystalSection.querySelector(".orb");
         const ring = crystalSection.querySelector(".item-ring");
         const modeRing = crystalSection.querySelector(".selection-mode");
-        const modeButtons = modeRing.querySelectorAll("[data-mode]");
 
         const artists = new Map();
         const selectedIds = new Set();
@@ -755,101 +755,25 @@ export const CrystalSiteProjector = siteController => {
             }
         });
 
-        modeButtons.forEach(button => {
-            button.onclick = () => {
-                selectionMode = button.dataset.mode;
+        // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.
+        // Both directions redraw; switching to BOND also trims the selection to one artist.
+        createModeSwitch(modeRing, mode => {
+            selectionMode = mode;
 
-                modeButtons.forEach(modeButton => {
-                    modeButton.setAttribute(
-                        "aria-pressed",
-                        String(modeButton.dataset.mode === selectionMode)
-                    );
-                });
+            if (selectionMode === "single") {
+                const keepId = artists.has(selectedArtistId)
+                    ? selectedArtistId
+                    : [...selectedIds][0];
 
-                if (selectionMode === "single") {
-                    const keepId = artists.has(selectedArtistId)
-                        ? selectedArtistId
-                        : [...selectedIds][0];
+                selectedIds.clear();
 
-                    selectedIds.clear();
-
-                    if (keepId !== undefined && artists.has(keepId)) {
-                        selectArtist(artists.get(keepId));
-                    }
-                }
-                renderArtists();
-                showArtworks();
-                refreshGallery();
-            };
-        });
-        let dragStart = null;
-        const blockModeSwitchClicks = createClickBlocker(modeRing);
-
-        modeRing.addEventListener("pointerdown", event => {
-            if (!event.isPrimary || event.button !== 0) return;
-
-            dragStart = {
-                pointerId: event.pointerId,
-                x: event.clientX,
-                y: event.clientY
-            };
-        });
-
-        modeRing.addEventListener("pointermove", event => {
-            if (!dragStart || event.pointerId !== dragStart.pointerId) {
-                return;
-            }
-
-            const dx = event.clientX - dragStart.x;
-            const dy = event.clientY - dragStart.y;
-
-            if (
-                !modeRing.classList.contains("is-dragging") &&
-                Math.abs(dx) > 8 &&
-                Math.abs(dx) > Math.abs(dy)
-            ) {
-                modeRing.classList.add("is-dragging");
-                modeRing.setPointerCapture(event.pointerId);
-            }
-        });
-
-        const finishDrag = event => {
-            if (!dragStart || event.pointerId !== dragStart.pointerId) {
-                return;
-            }
-
-            const dx = event.clientX - dragStart.x;
-            const wasDragging = modeRing.classList.contains("is-dragging");
-
-            dragStart = null;
-            modeRing.classList.remove("is-dragging");
-
-            if (modeRing.hasPointerCapture(event.pointerId)) {
-                modeRing.releasePointerCapture(event.pointerId);
-            }
-
-            if (!wasDragging) return;
-
-            blockModeSwitchClicks();
-
-            if (event.type === "pointerup" && Math.abs(dx) >= 30) {
-                const targetMode = dx > 0 ? "multi" : "single";
-                const targetButton =
-                    modeRing.querySelector(`[data-mode="${targetMode}"]`);
-
-                if (targetButton.getAttribute("aria-pressed") !== "true") {
-                    targetButton.click();
+                if (keepId !== undefined && artists.has(keepId)) {
+                    selectArtist(artists.get(keepId));
                 }
             }
-        };
-
-        modeRing.addEventListener("pointerup", finishDrag);
-        modeRing.addEventListener("pointercancel", finishDrag);
-
-        modeRing.addEventListener("pointerleave", () => {
-            if (!modeRing.classList.contains("is-dragging")) {
-                dragStart = null;
-            }
+            renderArtists();
+            showArtworks();
+            refreshGallery();
         });
 
         // Rev-up shuffle: swipes / arrow keys spin the ring, it lands on a
