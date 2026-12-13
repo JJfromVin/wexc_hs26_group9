@@ -4,3 +4,4 @@
 
 import "./galleryImagesTest.js"
 import "./artistLibraryTest.js"
+import "./creditControllerTest.js"
