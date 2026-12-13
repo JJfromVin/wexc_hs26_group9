@@ -5,6 +5,7 @@ import {ARTIST, ARTWORK, ARTIST_ARTWORK} from "./appTypes.js";
 import {createRevUp} from "./crystalRevUp.js";
 import {PSEUDO_URL} from "./Constants.js";
 import {createClickBlocker} from "./crystal/clickBlocker.js";
+import {createDropZone} from "./crystal/dropZone.js";
 
 export const CrystalSiteProjector = siteController => {
     const originalProjector = SiteProjector(siteController);
@@ -90,37 +91,20 @@ export const CrystalSiteProjector = siteController => {
             activeDraggedWork = null;
             library.element.classList.remove('can-drop', 'is-drop-over');
         };
-        const acceptsArtwork = event => activeDraggedWork !== null &&
-            [...(event.dataTransfer?.types ?? [])].includes(ARTWORK_DRAG_TYPE);
-
-        library.element.addEventListener('dragenter', event => {
-            if (!acceptsArtwork(event)) return;
-            event.preventDefault();
-            library.element.classList.add('is-drop-over');
-        });
-        library.element.addEventListener('dragover', event => {
-            if (!acceptsArtwork(event)) return;
-            event.preventDefault();
-            // Must match the drag source's effectAllowed, or the drop is refused.
-            event.dataTransfer.dropEffect = selectionMode === 'single' ? 'move' : 'copy';
-            library.element.classList.add('is-drop-over');
-        });
-        library.element.addEventListener('dragleave', event => {
-            if (!(event.relatedTarget instanceof Node) ||
-                !library.element.contains(event.relatedTarget)) {
-                library.element.classList.remove('is-drop-over');
+        // Drop zone 1: floating artwork from the ball into the gallery.
+        createDropZone(library.element, {
+            dragType:   ARTWORK_DRAG_TYPE,
+            isActive:   () => activeDraggedWork !== null,
+            dropEffect: () => selectionMode === "single" ? "move" : "copy",
+            hoverClass: "is-drop-over",
+            onDrop:     id => {
+                if (id === String(activeDraggedWork.id)) {
+                    // Single mode: dropping a credited artwork into the uncredited list removes its credit.
+                    if (selectionMode === "single") uncreditWork(id);
+                    else library.addWork(activeDraggedWork);
+                }
+                clearArtworkDrag();
             }
-        });
-        library.element.addEventListener('drop', event => {
-            if (!acceptsArtwork(event)) return;
-            event.preventDefault();
-            const id = event.dataTransfer.getData(ARTWORK_DRAG_TYPE);
-            if (id === String(activeDraggedWork.id)) {
-                // Single mode: dropping a credited artwork into the uncredited list removes its credit.
-                if (selectionMode === 'single') uncreditWork(id);
-                else library.addWork(activeDraggedWork);
-            }
-            clearArtworkDrag();
         });
 
         // Return a collected tarot card to the crystal ball to remove it.
@@ -133,8 +117,6 @@ export const CrystalSiteProjector = siteController => {
             returningCard = null;
             returnZone.classList.remove('can-return', 'is-return-over');
         };
-        const acceptsReturn = event => returningCard !== null &&
-            [...(event.dataTransfer?.types ?? [])].includes(RETURN_DRAG_TYPE);
 
         library.element.addEventListener('dragstart', event => {
             const card = event.target.closest('.tarot-card');
@@ -156,32 +138,20 @@ export const CrystalSiteProjector = siteController => {
             blockLibraryClicks();
             clearReturnDrag();
         });
-        returnZone.addEventListener('dragenter', event => {
-            if (!acceptsReturn(event)) return;
-            event.preventDefault();
-            returnZone.classList.add('is-return-over');
-        });
-        returnZone.addEventListener('dragover', event => {
-            if (!acceptsReturn(event)) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            returnZone.classList.add('is-return-over');
-        });
-        returnZone.addEventListener('dragleave', event => {
-            if (!(event.relatedTarget instanceof Node) || !returnZone.contains(event.relatedTarget)) {
-                returnZone.classList.remove('is-return-over');
+        // Drop zone 2: gallery card onto the ball.
+        createDropZone(returnZone, {
+            dragType:   RETURN_DRAG_TYPE,
+            isActive:   () => returningCard !== null,
+            dropEffect: () => "move",
+            hoverClass: "is-return-over",
+            onDrop:     id => {
+                if (id === returningCard.dataset.workId) {
+                    if (selectionMode === "single") creditWork(id);
+                    else library.removeWork(id);
+                }
+                blockLibraryClicks();
+                clearReturnDrag();
             }
-        });
-        returnZone.addEventListener('drop', event => {
-            if (!acceptsReturn(event)) return;
-            event.preventDefault();
-            const id = event.dataTransfer.getData(RETURN_DRAG_TYPE);
-            if (id === returningCard.dataset.workId) {
-                if (selectionMode === 'single') creditWork(id);
-                else library.removeWork(id);
-            }
-            blockLibraryClicks();
-            clearReturnDrag();
         });
 
         // ---------- Single mode: credit uncredited artworks to an artist ----------
