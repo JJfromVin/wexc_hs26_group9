@@ -1,8 +1,14 @@
 <!DOCTYPE html>
+<!-- Original code - Small additions:
+the stylesheets crystal-ball.css, workbench.css, artist-library.css (as in indexDev.html),
+and a note on the gallery pictures. -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <link rel="stylesheet" href="css/app.css">
+    <link rel="stylesheet" href="css/crystal-ball.css">
+    <link rel="stylesheet" href="css/workbench.css">
+    <link rel="stylesheet" href="css/artist-library.css">
     <title>Artist App (Server Mode)</title>
 </head>
 <body>
@@ -10,6 +16,10 @@
 <pre>
     Production setup with live server not available
     but code below is included to show how the setup would be made.
+
+    The gallery pictures (img/gallery.json) are not added here: addGalleryImages writes
+    into memoryDB, which only exists in development mode. With a server, they would be
+    artworks stored on the server.
 
     import {SiteController} from "../../framework/client/js/controller/siteController.js";
 
