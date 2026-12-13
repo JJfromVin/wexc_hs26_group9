@@ -73,7 +73,7 @@ const CrystalSiteProjector = siteController => {
 
         const orb = crystalSection.querySelector(".orb");
         const ring = crystalSection.querySelector(".artist-ring");
-        const modeRing = crystalSection.querySelector(".mode-switch");
+        const modeSwitchElement = crystalSection.querySelector(".mode-switch");
 
         // ---------- State ----------
 
@@ -279,7 +279,7 @@ const CrystalSiteProjector = siteController => {
 
         // BOND/DREAM: the switch itself lives in crystal/modeSwitch.js.
         // Both directions redraw; switching to BOND also trims the selection to one artist.
-        createModeSwitch(modeRing, mode => {
+        createModeSwitch(modeSwitchElement, mode => {
             selectionMode = mode;
 
             if (selectionMode === "single") {
